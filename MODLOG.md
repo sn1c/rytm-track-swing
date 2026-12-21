@@ -299,3 +299,21 @@ All in rytm-emu and on host files; nothing flashed.
 - rytm-emu (`firmware/emu/ts08.img`, `ts08-boot.snap`; `out/ui/ts08-*.png`): knob A 40 clicks stops at 80%, one
   back 79%, all the way back PTN. BD 80% by track over a 50% pattern: 188.67 ms, as stock's pattern 80% (want
   188.98, 14/14); SD on 50% OK. Full regression as TS07. Not flashed.
+
+## 2026-12-21: published (own repository, Modwerk draft pull request)
+
+- The owner reported TS08 working on the unit. Own repository: https://github.com/sn1c/rytm-track-swing (public;
+  source, tools and logs, no firmware).
+- Modwerk: fork sn1c/modwerk, branch `track-swing`, draft pull request repeat98/modwerk#3131. Current `main`
+  (`9781a02a`) still has the plain base `1ff3ad57` and rebuilds TS08 byte for byte with TS07's lockfile. No other
+  Rytm module patches the five sites.
+- Manifest summary corrected (it still said "a track left at 0"); no code change, `evidence.sourceSha256` unchanged.
+- Source-only package `track-swing-0.4.3-os1.74.elemod`, sha256 `1faaf05f…378f`, built twice natively from
+  `9f033ba3` (GCC 16.2.0, binutils 2.47; Docker was not running): same recipe; `verify-elemod-release-exports.mjs`
+  reproduces it. Pinned at `d6223751` in `sdk/imports/elekloader-track-swing-2026-12-21.json`.
+- `npm run test:procedure` (`--no-unit`): build `d4d902af…`, from the package and from source alike. It differs from
+  TS08 only in the storage lineage: TS08's lockfile chain names the base-only lockfile `0x828a73b9` as an ancestor,
+  a fresh link does not; four bytes, everything after shifted. Regression and the three screenshots on it: as TS08.
+- TSL1 (never to be flashed): the plain base, Track Swing and 15 library packages link and boot in rytm-emu. The
+  field moves to track bit 1 (after Euclid Accents'); `tools/swingtest.py` gained `--field-offset` for that, since it
+  had written bit 0 (72% read back as 63%). With it: 66%, 72%, 80% and unset all as TS08 alone.

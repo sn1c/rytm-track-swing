@@ -120,6 +120,8 @@ def main():
     ap.add_argument('--poke', action='append', default=[])
     ap.add_argument('--track-swing', action='append', default=[])
     ap.add_argument('--field', action='append', default=[])
+    ap.add_argument('--field-offset', type=int, default=0, choices=range(4),
+                    help="track_swing's offset in the set's lockfile (track scope); 0 when it links alone")
     ap.add_argument('--micro', action='append', default=[], help='T:STEP:VAL, micro timing -23..23 (1/24 step), in the expectation too')
     ap.add_argument('--trig', action='append', default=[], help='T:STEP:HEX, a trig word of your own (step 1-based)')
     ap.add_argument('--cond', action='append', default=[], help='T:STEP:HEX, the step\'s condition byte (+0x240, 0xff none)')
@@ -188,10 +190,11 @@ def main():
     for e in a.field:
         t, raw = (int(x) for x in e.split(':'))
         fields[t] = raw
+    shift = FIELD_SHIFT - a.field_offset
     for t, raw in fields.items():
         addr = PATTERN0 + TRACK * t + FIELD_BYTE
         old = peek(a.fw, a.snap, addr, 1)[0]
-        img.put(addr, bytes([(raw << FIELD_SHIFT) | (old & ((1 << FIELD_SHIFT) - 1))]))
+        img.put(addr, bytes([(raw << shift) | (old & ~(31 << shift) & 0xff)]))
     pokes = img.pokes() + a.poke
 
     tempo = struct.unpack('>I', peek(a.fw, a.snap, TEMPO, 4))[0] / 120.0
