@@ -1,0 +1,301 @@
+# Modification log
+
+Every change to the machine, the toolchain or a firmware image, in order. Newest last.
+
+## Reference
+
+- Device: Analog Rytm MKII, OS 1.74.
+- Stock file: `Analog-Rytm_MKII_OS1.74.syx`, sha256 `cb0f99d620edde994fb860c0e79cc2464e427d06882828cfdfb00fc53700e123`
+  (main OS `34cd0c4da8e4b810d1b25284475a99ea53821e2ab7d30a978bf15dc578251f3b`). Original on the Desktop, read-only
+  copy in `firmware/stock/`.
+- Rollback: send the stock `.syx` with Elektron Transfer and confirm with YES on the unit.
+- Recovery (unit does not boot): hold FUNC while powering on, choose TRIG 4 (OS UPGRADE), send the stock `.syx`
+  from Transfer's SysEx Transfer Recovery Mode over MIDI DIN.
+
+## 2026-12-20
+
+- Installed Homebrew `binutils` 2.47 (keg-only) for a ColdFire disassembler.
+- Installed Homebrew `m68k-elf-binutils` 2.47 and `m68k-elf-gcc` 16.2.0 (Modwerk's `MODWERK_CROSS` default prefix).
+- Cloned Modwerk at `e997c5e0078a09b24f3be788fd46731c0c52b7e4` into `external/modwerk` (not committed).
+- Copied the stock OS into `firmware/stock/` (hash checked, made read-only).
+- `npm ci` in `external/modwerk`.
+- Cloned rytm-emu at `2ac0f1f09e0c126d314b87de494f8da2848cfa8b` into `external/rytm-emu`, built release binaries
+  (`CARGO_TARGET_DIR=external/rytm-emu/target`).
+- Built TS00 (Modwerk base only, no track-swing code) with `scripts/link-image.mjs` and
+  `modwerk-base-analog-rytm-mkii-1ff3ad57.elemod`: `firmware/builds/TS00-base-plain.syx`, sha256
+  `0b74e7d154c49551ced96c79e880c886dddabefffb32e78c8ce09f0e083139de`, layout ID `0x828a73b9`. Emulator only.
+- Emulator snapshots of the booted main screen (`--instr 5G --press YES@3000M --press NO@3400M --press NO@4200M`):
+  `firmware/emu/stock-boot.snap` (stock 1.74) and `firmware/emu/ts00-boot.snap` (TS00), each on its own card copy.
+- Wrote `tools/swingtest.py`: pokes a test pattern into a snapshot's RAM, presses PLAY, records the analog voices
+  and compares straight-to-swung trig intervals with the stock formula (tolerance 1.5 ms; one swing percent is
+  2.36 ms at 127 BPM). rytm-emu notes: analog audio is a 1 s ring buffer drained at `--every` checkpoints; the
+  emulator skips idle time, so instruction counts don't map to a fixed audio time; the first bar after PLAY runs
+  about 1.5 ms short and is skipped.
+- Harness results, BD (track 1, steps 1 to 6) and CP (track 4, steps 9 to 14), pattern swing 50/60/66/75/80%:
+  stock all OK; TS00 all OK with BD intervals identical to stock. A wrong expectation (52% against 50%) fails.
+  Timing resolution in the emulator is one 32-sample audio block (0.67 ms).
+- Wrote the track-swing module 0.1.0 in `module/track-swing/` (copied into `external/modwerk/sdk/analog-rytm-mkii/
+  modules/track-swing/` by `tools/build-image.sh`, as the package builder skips symlinks). Two `jmp` sites in
+  trig_fire, 14 bytes each, nop-padded by the linker:
+  - `0x4009ad84` (stock sha256 `870d3d19e45fca6bc4566456d42d858ca137a0635c071419df5d954444ad36f7`), resumes at
+    `0x4009ad92`;
+  - `0x4009ae5a` (stock sha256 `773d7d3cff40dff8a603ed155b8efadf1e69e88d4cbf55fb53495e1b1866e903`), resumes at
+    `0x4009ae68`.
+  One storage field, `track_swing`: track scope, 5 bits, 0 follows the pattern, N plays swing byte N - 1 held to 30.
+  No UI.
+- Built TS01 (`tools/build-image.sh TS01`, lockfile in from TS00): `firmware/builds/TS01.syx`, sha256
+  `b5202ac3f1d4fd404ad2ec3a4e9b64f6e776f6f32b5f4e6cc514a90e8477730f`, layout ID `0xbe3330f5` (reads `0x828a73b9`'s
+  projects), `track_swing` at track bit 0 (top five bits of live track +785). Emulator only.
+- TS01 in rytm-emu (`firmware/emu/ts01-boot.snap`, own card copy): sites hold `jmp 0x47b54d20` / `jmp 0x47b54d34`
+  plus nops; the stub disassembled from RAM matches the source; descriptor `0x41400000`.
+- TS01 results (harness, BD steps 1 to 6 and CP steps 9 to 14):
+  - field unset, pattern 50/60/66/75/80%: all OK, BD intervals identical to stock's.
+  - per track: pattern 50 with BD 66 and CP 75; pattern 60 with BD 75 and CP 54; pattern 70 with BD 50 and CP 58;
+    pattern 66 with CP 51; raw field 31 (held to 80%) and 1 (50%) under pattern 55: all OK.
+  - micro timing on the swung step (+8, and -12 with +5 on the straight one): OK; BD 66% by track equals stock's
+    66% by pattern sample for sample.
+  - registers at both resume addresses (`dtboot --break`, slide trig then swung trig, pattern 60, BD 73%): identical
+    to stock's but d0 = 0x17 (stock 0x0a), stack pointer included.
+- Harness change: CP's clap can hide its first burst, giving one interval 14 ms long (seen once; the audio shows the
+  real onset on time), so the verdict is now the median plus at least 75% of intervals within 1.5 ms.
+- Nothing flashed.
+
+## Track Swing 0.2.0: the TRACK SWING page (TS02)
+
+- Added `module/track-swing/src/ui.c`: page id 19, TRACK SWING, contributed to the AMP view (`core_view_pages`), so
+  pressing AMP again on the AMP page opens it. Knob A sets the selected track's value in the edited pattern through
+  `core_store_set` (PTN, then 50-75%); the page draws the value and all twelve tracks (P = follows the pattern).
+  Selected track: `0x4017fa0a` -> `0x400af0e2` -> vtable `0x28`, as euclid-accents. Covered-view checks and the small
+  font from Sidechain Shaper (chevyone, GPL-2.0-or-later). Events ev_draw / ev_tick / ev_enc / ev_key.
+- Manifest 0.2.0: access is the page, a control entry for knob A, events and claims as in `build.json`, credit to
+  chevyone.
+- Built TS02 (`tools/build-image.sh TS02 firmware/builds/TS01.lock.json`): `firmware/builds/TS02.syx`, sha256
+  `8d7ceed5aaf402140d21223ac993b6d17085c7939fd6b36c932590ed02c058dd`, layout unchanged from TS01. Not flashed.
+- TS02 in rytm-emu (`firmware/emu/ts02.img`, `firmware/emu/ts02-boot.snap`, booted as TS01), screens in `out/ui/`:
+  - AMP twice: the page, PTN 57% (A01's swing), BD boxed. AMP a third time: the stock AMP page.
+  - Knob A 17 clicks: TRACK 66%, BD 66; live track +785 reads `0x88` (field 17). In the same run, PLAY: BD 156.00 ms
+    (want 155.91, 14/14), SD on 57% 134.67 ms (14/14).
+  - SD pad: the box moves to SD. FLTR: the stock filter page. GLOBAL: the menu, nothing drawn over it. MUTE / SCNE
+    / PERF: the page stays, as the stock AMP page stays for the same keys.
+  - Knob A on the stock AMP page (AMP three times, 40 clicks): ATK moves, the field stays 0.
+- TS02 timing regression: field unset (CP 57%) as stock; BD in all TS01 cases OK; raw 31 under 55 gives 80%; micro
+  +8 with BD 66% OK; SD 66% with RS 58% 14/14 and 13/13.
+- Harness note: CP at steps 5-6 misses the 75% rule (medians right): stock's pattern-wide 75% gives the same CP
+  intervals as TS02's CP-only 75%, outliers included (177.33 193.33 176.67 ... within 0.05 ms), so the detector,
+  not the module. TS01 fails the same case the same way today (its logged CP passes were at steps 9-14). Per-track
+  verdicts now use the analog voices (BD, SD, RS); CP is compared with stock instead.
+- A snapshot saved after a run and loaded again plays nothing (even with no keys pressed), so page edits and PLAY
+  go in one run from a boot snapshot (`--dtboot=--press ...`).
+- Nothing flashed.
+
+## Track Swing 0.3.0: per-track swing in stock's PATTERN SWING popup (TS03)
+
+- The TRACK SWING page behind AMP is gone (a sound page was the wrong home for a sequencer setting). Research, stock
+  1.74 in rytm-emu (dumped to `firmware/emu/stock-ram-40000000.bin`, git-ignored):
+  - `SwingMenuView` (type name at `0x4024173b`, typeinfo `0x401d4ac4`, vtable `0x401d4ad8`), ctor `0x40067268`,
+    menu id 0xc6, built once by PatternGridView's ctor (`jsr` at `0x4003b520`) and kept at PatternGridView +168.
+    PatternGridView binds keys 0x63 / 0xc6 to it (table at `0x4003ce6a` / `0x4003cece`).
+  - FUNC + key 0xc6 (rytm-emu's BANK_G) opens it: PATTERN SWING, the value on LEVEL/DATA (encoder 8); knobs A-H do
+    nothing in it; it stays after FUNC is released, NO closes it; pads still select the track (footer SD LEV).
+  - While open it is the top view of the manager (brain +32 -> manager, +24 the top node).
+  - Free band in the popup: x 33-124, y 38-48 (under the value, right of the icon).
+- `ui.c` rewritten: when the top view's vtable is `0x401d4ad8`, a line under the value shows the selected track
+  (`BD PTN`, `BD 66%`); knob A sets it. No page, no key hook; events ev_draw / ev_tick / ev_enc. Manifest 0.3.0.
+- Built TS03 (`tools/build-image.sh TS03 firmware/builds/TS02.lock.json`): `firmware/builds/TS03.syx`, sha256
+  `e7fdf173ff0cf89c3c8268677c555b07345a86989fe46acf86133cd264e72357`. Not flashed.
+- TS03 in rytm-emu (`firmware/emu/ts03.img`, `firmware/emu/ts03-boot.snap`), screens `out/ui/ts03-*.png`:
+  - FUNC + 0xc6: PATTERN SWING 57%, BD PTN. Knob A 17 clicks: BD 66%, live track +785 = `0x88`.
+  - SD pad: SD PTN; BD pad again: BD 66%. LEVEL/DATA 5 clicks: 62%, BD 66% kept. NO: the popup closes.
+  - AMP twice: the stock AMP page (no extra page).
+- TS03 timing: BD set to 66% in the popup, NO, PLAY in one run: 156.00 ms (want 155.91, 14/14), SD on 57% 14/14;
+  SD 66 / RS 58 OK; BD 75 with micro +8 under 60 OK; field unset at 60%: BD OK, RS steps 5-6 143.33 ms (want
+  141.73) on stock and TS03 alike (within 0.05 ms), a detector offset on RS, not the module.
+- Nothing flashed.
+
+## Track Swing 0.3.1: the popup line reads TRACK (TS04)
+
+- Stock's sequencer menus say TRACK / TRK (SCALE: TRACK 1; TRIGS: TRK 1 QUANTIZE) and the footer already names the
+  selected voice (BD LEV), so the line is now `TRACK PTN` / `TRACK 66%` instead of `BD PTN` / `BD 66%`.
+- Built TS04 (`tools/build-image.sh TS04 firmware/builds/TS03.lock.json`): `firmware/builds/TS04.syx`, sha256
+  `5d47515cfe7a52faec7b2bd7701fefa72e7b3c7c67550e6157f7a38dd44094b6`. rytm-emu (`firmware/emu/ts04.img`,
+  `firmware/emu/ts04-boot.snap`): `out/ui/ts04-ptn.png`, `out/ui/ts04-66.png` (knob A 17 clicks). Timing code
+  unchanged from TS03. Nothing flashed.
+
+## Layout drafts for the swing popup (TSD1, TSD2: drafts only, never to be flashed)
+
+- Stock's popup (draw method `0x40067712`): title "PATTERN SWING" with `text_draw 0x4007154c` in font `0x4027af94`,
+  value with `0x400712d8 (bmp, font, x, y, mode, str)` in font `0x40272a58` ("%d" digits mode 3 right-aligned to
+  x 68 of its 122 x 32 bitmap, "%" mode 1 at 69). `0x40071bf2` measures a std::string object, not a char *, so the
+  drafts measure from stock's pixels instead: title font 5 + 1 a glyph (I 1 + 1), value digits 5 + 1.
+- `ui.c` under `-DTS_DRAFTS` only: knob B picks a layout. `build.json` cflags set to `-DTS_DRAFTS` for these two
+  builds and put back to `[]` straight after.
+- Homebrew's node 26.9.0 stopped starting (`libllhttp.9.4.dylib` gone, llhttp now 9.5.0), so these builds ran with
+  Cursor's bundled node (v24.22.1, `PATH` prefix for the one command). Homebrew untouched.
+- TSD1 (`74984966…`): right-aligned values wrong (the width routine above). TSD2
+  (`firmware/builds/TSD2-drafts-NEVER-FLASH.syx`): screens `out/ui/draft{1..4}-{66,ptn}.png`.
+
+## Track Swing 0.4.0: the popup redrawn as SWING, PATTERN | TRACK (TS05, draft 2)
+
+- `ui.c`: draft 2 made the only layout, the draft code removed. With the popup on top, its box (x 2-125, y 15-50)
+  is cleared and drawn as SWING over two columns, PATTERN | TRACK, in the popup's own fonts and calls. PATTERN's
+  value comes from the popup's own path (`0x400af0ac` -> `0x400ab34a` -> `0x400aaf80`, + 50, as its draw at
+  `0x40067770`); TRACK's is the field (PTN or the %). Controls unchanged: LEVEL/DATA the pattern, knob A the track.
+- Built TS05 with Cursor's node (`tools/build-image.sh TS05 firmware/builds/TS04.lock.json`):
+  `firmware/builds/TS05.syx`, sha256 `c9c77f3463ed853a9a6270699083d62f32237d7603ca9e24da6f3c22e8c0645a`.
+- rytm-emu (`firmware/emu/ts05.img`, `firmware/emu/ts05-boot.snap`), `out/ui/ts05-*.png`: PTN by default; knob A 17
+  clicks 66%; SD pad PTN; LEVEL/DATA 5 clicks 57 -> 62% with TRACK kept; 40 clicks each: PATTERN 80%, TRACK 75%; NO
+  closes it.
+- Timing: BD 66% set in the popup then PLAY, 156.00 ms (want 155.91, 14/14), SD on 57% 14/14; field unset at 66%
+  as stock; SD 66 / RS 58 OK.
+- Nothing flashed.
+
+## Track Swing 0.4.0 (TS05) against stock: retrigs, conditions, pattern changes, clear, mutes, scenes
+
+- No new build; nothing flashed. Harness: `tools/swingtest.py` gained `--cond T:STEP:HEX` (track +0x240 + step),
+  `--retrig T:STEP:LEN:RATE:VEL` (+0x180, +0x1c0, +0x200; layout from core-ar2's `trackedit.c`) and `--onsets FILE`;
+  `tools/samehits.py` compares two onset files. Method: stock at X% by pattern against TS05 at 50% by pattern and
+  the tracks at X%; the same hits mean no swing read left unpatched. Control: 66 against 66 0.043 ms, 66 against 65
+  2.7 ms.
+- Retrig bit: trig word 0x0002, found on stock by onset counts (0x0381 37, 0x0383 76; 0x0389, 0x0781, 0x4381,
+  0x8381, 0x03a1 no change). Retrigs on both trigs, on the swung one, at rate 5, and with pattern 55 / BD 70: same
+  hits.
+- Conditions: byte +0x240 (0xff none, read in trig_fire at `0x4009ab7c`). 0x08, 0x20 and 0x40 drop hits (23, 20, 16
+  of 30) and give the same hits; 0x20 with a retrig too.
+- Pattern change: in this project A02 has its own tempo (82 BPM, word at +0x14ebc; A01 127), so the test copies A01's
+  settings (+0x14eb0..+0x14ebf) into A02 first. A01 BD 66% -> A02 BD 58%, and A01 BD 66% -> A02 PTN at 58%: as
+  stock's 66 -> 58 pattern change, bar for bar.
+- Clear: the Rytm's FUNC + RECORD / PLAY / STOP are copy / clear / paste (generic view dispatch `0x4007843a`: 0x50
+  slot +52, 0x51 slot +56, 0x52 slot +60; MainScreenView vtable `0x401e20cc`: copy `0x400cc2aa`, clear `0x400cc4ea`,
+  paste `0x400cc416`). Clear (`0x400ac188`) saves the live pattern for undo and runs pattern init (`0x40011ab8`),
+  which core-ar2 hooks (`st_pat_init`, and `st_track_init` at `0x400118e8`) to zero the module bytes: the track
+  goes to PTN. UNDO CLEAR restores the 66%; paste into A02 carries it. Boot: all 129 live patterns PTN, on stock's
+  snapshot too. Stock-saved projects load with zeros by core-ar2's store design (no layout ID).
+- Mutes: MUTE then a pad mutes (LEDs and audio). SD or BD muted to the end: same hits. A second pad press anywhere
+  in the run cancels the whole mute in the recording. (Corrected under "TS06 offline tests": the presses were
+  too close together; with the unmute 770M after the mute it measures.)
+- Scenes: SCNE then the BD pad makes the run louder (so the scene has content): same hits. PERF with the SD pad
+  held: same hits, no audible change, so it is unknown whether a macro ran.
+- `module/track-swing/TESTING.md` updated.
+
+## Track Swing 0.4.1 (TS06): live-recording step placement per track
+
+- Found while testing live recording: the helper that places a live-recorded trig (`0x4009cb2c`, called from the
+  pad and MIDI note paths at `0x40084152` / `0x4008433e`) picks the current or next step by the swing-adjusted time,
+  reading the pattern's swing byte (`-24 * speed * byte`, at `0x4009cbe0`-`0x4009cbf4` and `0x4009cc12`-
+  `0x4009cc26`). TS05 left these reads alone, so a pad press near a swung step on a track with its own value could
+  land on a different step than stock's at that value: 6 of 23 presses.
+- `track-swing.s`: two 14-byte jmp sites, `0x4009cbe2` -> `track_swing_rec_cur` and `0x4009cc14` ->
+  `track_swing_rec_next` (14 stock bytes each, sha256 `34f194b0…`), each redoing the
+  displaced `muls.l %d4,%d0`, taking the byte for (pattern a0, track d2) from the shared `swing_of`, and resuming at
+  `0x4009cbf0` / `0x4009cc22`. The upstream live-rec-retrig-fix module calls this helper but patches none of these
+  sites. Claim added; version 0.4.1.
+- Built TS06 (`tools/build-image.sh TS06 firmware/builds/TS05.lock.json`): `firmware/builds/TS06.syx`, sha256
+  `5c9836898afc816c6b51d5eff923657f7c4c5afefcd7f47dd9b1ef2b0d93b5d6`. Booted in rytm-emu (`firmware/emu/ts06.img`,
+  `ts06-boot.snap`).
+- Sweep (`tools/emu/sweep.sh`): 23 presses, steps 2.7-5.5, stock 75% against pattern 50% / BD 75%: TS06 the same
+  step on all 23. Micro timing not comparable: stock records micro 0 here (the helper's own output seen: step 2,
+  micro -7).
+- Regression (`tools/emu/regress.sh`): every TS05-against-stock case as before.
+- Speed and scale (`--track-byte`, `--pattern-byte` added to `tools/swingtest.py`; `--every` too): track speed
+  index at +0x2c7 (table `0x401db6f8`, ticks per step 3/4/6/8/12/24/48), scale mode at pattern +0x14eb9. BD at 2x,
+  3/2x, 3/4x, 1/2x, length 12, NORM at 2x, SD and BD at their own speeds: same hits as stock.
+- Not measurable in rytm-emu at the time: p-locks, slides and performance macros (a held trig key or pad isn't a
+  hold here: hold + knob A moved TUNE on the sound, both steps' pitch with it); unmute while playing. Locks were not
+  written by hand: the lock store is rebuilt by stock's notices. (Locks, slides and unmute were measured later, see
+  "TS06 offline tests".)
+- Scratch scripts moved from /tmp to `tools/emu/`. Nothing flashed.
+
+## TS06 offline tests: image, flash rehearsal, persistence, SysEx, MIDI, locks, slides, unmute, combined build
+
+All in rytm-emu and on host files; nothing flashed.
+
+- Image (`tools/imgdiff.py`): against stock 1.74 only MAIN_OS differs; bootloader, panel MCU, META and SECTION are
+  identical. Against TS00 (the Modwerk base alone) TS06 differs only at the four declared sites
+  (`0x4009ad84`, `0x4009ae5a`, `0x4009cbe2`, `0x4009cc14`) and the appended module code.
+- Flash rehearsal (`tools/emu/upgrade_msgs.py`, byte-identical to Modwerk's `rytm_link.ek_upgrade_messages`;
+  `tools/emu/flashcmp.py`): stock 1.74 -> TS06 by USB-MIDI OS upgrade, YES, reboot: TS06 boots, every section byte
+  written. The 18 bytes not written are syx padding past the image's end (`0x15B9F8`): the stock writer
+  (`0x4009f404`) writes ceil(size/512) pages and the size ends at the last section. Back: TS06 with BD at 66% ->
+  stock 1.74 by the same path: flash byte-identical to stock, reboot and cold boot run stock with the same
+  project; BD's module byte reads 0, the pattern plays its 57%, swing verdict OK. This is the rollback.
+- Persistence: power-off and cold boot keep BD's 66%. SAVE PROJECT as 003, clear the pattern, LOAD PROJECT 003:
+  trigs and the 66% back.
+- SysEx: a pattern dump (`tools/emu/lockdump.sh`, `tools/emu/dumpdiff.py`; 13101 bytes decoded, pattern swing at
+  0x3326) is identical with and without a track's own swing: the format has no room for it. Receiving a pattern
+  dump sets every track to PTN. So a SysEx backup (e.g. Transfer) loses track swing; project saves keep it.
+- MIDI notes in live recording (`tools/emu/midiplace.sh`, `tools/emu/midisweep.sh`; auto channel 10, note 36 is
+  track 9 in this project): both call sites of the placement helper serve pads and MIDI. 23 points: TS06 = stock on
+  22; the 23rd differs by one micro unit, from the input timer's jitter (about 0.14 micro). TS05 differs on 17.
+- P-locks: knob turns in live recording write locks (the lock table changes in the dump). Within TS06, pattern 66%
+  against BD 66% by track: dumps identical but the swing byte, hits identical (0.000 ms). Whether a lock is audible
+  is unsure: the LEV knob isn't modelled in the emulator's audio.
+- Slides (`tools/emu/slideplay.sh`, `tools/emu/tracecmp.py`): a slide from step 3 into swung step 4 with tune
+  locks, stock 66% against TS06 BD 66% by track: 1095 tune-word changes, values identical, at most 1 frame
+  (0.021 ms) apart; the 50% control is 38 ms off. Hits the same.
+- Unmute while playing (`tools/emu/framediff.py`): mute at 5230M, unmute at 6000M, BD and SD by track: 55 hits the
+  same (0.042 ms), trig frames match. The earlier "lazy render" reading was wrong: the presses were too close.
+- `tools/swingtest.py` writes `--trace-out` before failing on a non-zero exit.
+- `tools/emu/regress.sh`: FW, SN and X (file suffix) from the environment. The "own" verdict probed SD at steps
+  5->6; with track 5 at 72% its step 4 lands 66 ms before SD's step 5 and the onset detector merges them (stock at
+  pattern 72% loses them the same way). Probe moved to 7->8: OK on TS06.
+
+### Combined build with live-rec-retrig-fix (TSC1, never to be flashed)
+
+- `firmware/builds/TSC1-combo-NEVER-FLASH.syx`, sha256
+  `b69d8f0929f0059d0a46f4946fd25ac555b3da6f87b33bf095dd693b62e64e33`, lock `TSC1.lock.json` from TS06's. Order: core
+  0.7.1, live-rec-retrig-fix 0.2.2-experimental, track-swing 0.4.1. Linked without claim or site conflicts: the
+  retrig module patches 22 other sites and calls the placement helper `0x4009cb2c` (with the track, so its recorded
+  hits take the track's own swing through TS06's sites).
+- Booted (`firmware/emu/tsc1.img`, `tsc1-boot.snap`). Full regression: every verdict, same-hits case, pattern
+  change, clear, undo, paste and the boot field scan as TS06. MIDI live-record sweep: all 23 points as TS06.
+- Gap found: Retrig Grid (`retrig-grid.c`, lines 155 and 395) reads the pattern's swing byte
+  (`pattern[PAT_SWING]`) for the grid that pad rolls follow while the sequencer plays (QUANT RTRG TO SEQ, on by
+  default). RTRG + BD held, swing trigs on BD's even steps: pattern 50% with BD 75% by track rolls straight (118 ms
+  steps), pattern 75% rolls 177 / 59 ms. So with both modules a roll on a track with its own swing follows the
+  pattern's swing, not the track's. No crash; the sequenced trigs still play at the track's value. In LIVE
+  RECORDING the roll's grid (pattern swing) and the recorded hit's step (track swing, through the helper) could then
+  disagree; not tested. Fixing it means Retrig Grid reading the track's value, a change to the other module (or an
+  interface between them); not done.
+
+## 2026-12-21: TS06 flashed by the owner
+
+- The owner flashed `firmware/builds/TS06.syx` (sha256 `5c983689…`) on the Analog Rytm MKII with Elektron Transfer.
+  Per-track swing works in the popup. Two display faults reported: the popup's bottom edge looked cut off, and with
+  TRK or RTRG pressed stock's PATTERN SWING layout showed in the background.
+
+## Track Swing 0.4.2: the layout drawn inside the popup's own draw (TS07)
+
+- Cause, both faults: 0.4.0-0.4.1 painted the layout over the finished screen (`ev_draw`), only while the swing
+  popup was the topmost view, and cleared rows 15-50, erasing the frame's bottom line (row 49). Under another view
+  the overlay stopped and stock's own drawing showed.
+- Stock's draw (`0x40067712`, SwingMenuView's vtable slot at `0x401d4ae8`, its only reference) builds a 122 x 32
+  bitmap at `%fp-28` (ctor `0x4006f9b2`), clears it (`0x40070c78`), draws icon, title and value into it, then clears
+  and outlines the frame on the screen (`0x40070726`, `0x400703f4`) from `0x4006783a` and blits the bitmap centred
+  (screen x 3-124, rows 16-47). The one temporary string (`%fp-40`) is destroyed before `0x4006783a`; the bitmap's
+  destructor (`0x4006f960`) runs at the end as before. `0x40067754` and `0x4006783a` both run with six argument longs
+  on the stack. No branch in the function before `0x40067848`; no other SDK module patches it.
+- Site `0x40067754`, 6 bytes (clr.l -(sp) / pea 6.w; sha256 `e6620d6f…`) -> `track_swing_popup`:
+  calls `track_swing_popup_draw(bitmap)`; 1 resumes at `0x4006783a`, 0 redoes the two instructions and resumes at
+  `0x4006775a` (stock's drawing). `ui.c` draws in the bitmap's coordinates (x - 3, y = 47 - row); the `ev_draw`
+  subscription is gone. Version 0.4.2.
+- Built TS07 (`tools/build-image.sh TS07 firmware/builds/TS06.lock.json`): `firmware/builds/TS07.syx`, sha256
+  `976b6572b1cd3f886134a8638985a80d5e64e0ec62a6febc0fe40d26561d9b3c`. Against TS06: the new site, the four old
+  sites' targets and the module code; bootloader, panel MCU, META and SECTION identical to stock.
+- rytm-emu (`firmware/emu/ts07.img`, `ts07-boot.snap`; `out/ui/ts07-*.png`, `tools/emu/pngascii.py`): same layout,
+  pixel for pixel, with the frame's bottom line back; knob A 17 clicks 66%; SD pad PTN; BD again 66%; LEVEL/DATA
+  57 -> 62% with TRACK kept; NO closes it cleanly. Full regression as TS06. TRK or RTRG over the popup opens nothing
+  in rytm-emu (stock either), so the background case is checked by construction only: every draw of the popup is
+  the module's. Not flashed.
+
+## 2026-12-21: TS07 flashed by the owner; Track Swing 0.4.3, TRACK up to 80% (TS08)
+
+- The owner flashed TS07: the popup's frame and the TRK / RTRG background case look right on the unit.
+- At the owner's request, TRACK now goes to 80% like stock's PATTERN (was 75%, from the original brief). `ui.c`
+  `SWING_MAX` 75 -> 80: field value 31, the most its 5 bits hold. Playback and storage unchanged (they already held
+  1..31 to stock's 0..30). Version 0.4.3.
+- Built TS08 (`tools/build-image.sh TS08 firmware/builds/TS07.lock.json`): `firmware/builds/TS08.syx`, sha256
+  `5d4e89750a2409e2163c9ec2d011581678fa9d295a2c95f4a41377a2b5cf27d3`. Against TS07: 10 bytes in the module's code,
+  the knob limit's compares; stock code and sites as TS07.
+- rytm-emu (`firmware/emu/ts08.img`, `ts08-boot.snap`; `out/ui/ts08-*.png`): knob A 40 clicks stops at 80%, one
+  back 79%, all the way back PTN. BD 80% by track over a 50% pattern: 188.67 ms, as stock's pattern 80% (want
+  188.98, 14/14); SD on 50% OK. Full regression as TS07. Not flashed.

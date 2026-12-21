@@ -1,0 +1,20 @@
+# Elektron firmware is copyrighted: never commit stock or built images
+firmware/
+*.syx
+*.bin
+*.elemod
+*.modwerk
+
+# Third-party checkouts and tools
+external/
+
+# Local build output
+build/
+out/
+node_modules/
+__pycache__/
+
+.env
+.env.*
+*.env
+.DS_Store
