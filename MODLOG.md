@@ -339,3 +339,12 @@ All in rytm-emu and on host files; nothing flashed.
   the Improved AMP image at pattern 66% within 0.001 ms. So both come from Improved AMP, not Track Swing. Improved AMP's
   README: HLD 0 is "no hold" where stock's 0 is AUTO, so kit sounds relying on stock HLD play differently (BT's AMP
   values in the emulator's kit not read).
+- Interactions reviewed from the packages' manifests: no shared sites (the link refuses overlaps). Knob turns
+  (`ev_enc`) reach Dice Lock and Improved Modulation (order 30) before Track Swing (40); Dice Lock acts only with a
+  knob's button held on a sound page, Improved Modulation only with FIX, CHRO, LFO, SCENE or PERF held. In the popup,
+  knob A 17 clicks then LEVEL 5 clicks: TRACK 66%, PATTERN 62%, screen byte-identical to TS08's.
+- The scene case's 58 of 59 onsets, pattern swing 66% and no Track Swing: Improved AMP alone 58 (the same 1108.688 ms
+  difference), the 10 modules 58, Improved Modulation alone 59, Dice Lock alone 59, voices base + Track Swing 59. So
+  Improved AMP's as well.
+- HH Alloy: a voice's hit comes from stock's trig in the audio interrupt (`modwerk/voice.h`), the trig Track Swing
+  times, so its hats should follow a track's swing; not measured (the regression kit has no HH Alloy track).
