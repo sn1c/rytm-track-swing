@@ -321,3 +321,21 @@ All in rytm-emu and on host files; nothing flashed.
   after adding the library sleeve `public/module-sleeves/analog-rytm-mkii-track-swing.svg` (the bundle needs one per
   module). PR head `0a7bb2d8`, still a draft. CI on the fork's PR waits for a maintainer's approval (`action_required`);
   its `elemod-source` job is the first isolated (Docker) rebuild of the package.
+
+## 2026-12-21: TSM1, Track Swing with 10 library modules (owner's set)
+
+- Set: Track Swing 0.4.3, Dice Lock, Euclid Accents, Filter Hz, HH Alloy, Improved AMP, Improved FLTR, LFO RND, Light
+  Taps, Quick Trig Conditions, Improved Modulation (quick-velocity-aftertouch-assign), all from the vendored catalog at
+  Modwerk `0a7bb2d8`. HH Alloy is a voice machine, so the voices base `93c5cf27`, as the site picks it.
+- Linked with `--lock-in firmware/builds/TS08.lock.json`: track_swing stays at track bit 0, as patterns saved on TS08
+  have it; new fields after it (Euclid Accents track bit 5, LFO RND and the voice type in sound storage, Light Taps in
+  the project). `firmware/builds/TSM1.syx`, sha256 `72acb869f54c1aaee3e2ce1bb307a30ccceeefbf7f31972b1003925130d82c42`,
+  lock `TSM1.lock.json`. Not flashed.
+- rytm-emu: boots to the kit screen; the three popup screenshots byte-identical to the module's; clear, undo, paste,
+  pattern change and the 129 patterns at PTN as TS08.
+- `regress.sh` differed: BT (track 5) silent, and every run's first onset 1.48 ms early. Controls: voices base + Track
+  Swing alone plays BT and matches; the 10 modules without Track Swing keep BT silent; one image a module: only
+  Improved AMP silences BT, and Improved AMP alone moves the first onset 1.52 ms. TSM1 with BD 66% by track matches
+  the Improved AMP image at pattern 66% within 0.001 ms. So both come from Improved AMP, not Track Swing. Improved AMP's
+  README: HLD 0 is "no hold" where stock's 0 is AUTO, so kit sounds relying on stock HLD play differently (BT's AMP
+  values in the emulator's kit not read).
