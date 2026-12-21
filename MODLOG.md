@@ -317,3 +317,7 @@ All in rytm-emu and on host files; nothing flashed.
 - TSL1 (never to be flashed): the plain base, Track Swing and 15 library packages link and boot in rytm-emu. The
   field moves to track bit 1 (after Euclid Accents'); `tools/swingtest.py` gained `--field-offset` for that, since it
   had written bit 0 (72% read back as 63%). With it: 66%, 72%, 80% and unset all as TS08 alone.
+- `npm run pr:ready` passed locally (licences, modules, elekloader catalog, compatibility, typecheck, bundle, tests)
+  after adding the library sleeve `public/module-sleeves/analog-rytm-mkii-track-swing.svg` (the bundle needs one per
+  module). PR head `0a7bb2d8`, still a draft. CI on the fork's PR waits for a maintainer's approval (`action_required`);
+  its `elemod-source` job is the first isolated (Docker) rebuild of the package.
