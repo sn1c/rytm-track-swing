@@ -593,3 +593,11 @@ All in rytm-emu and on host files; nothing flashed.
   5 ms above 2 kHz of (turned - still): 808 -80.5 (TSM7) to -102.4 dBFS (TSM8), 909 -67.3 to -102.0; HIGH -103 and
   -102 on both; untouched hits sample for sample TSM7's; only TRAP #0 exceptions. Listening files
   `out/scratch/tsm8/listen-*.wav`. Not flashed. Fallback TSM7, then TSM6.
+
+## 2026-12-22: TSM8 flashed by the owner; Analog BD fix offered to its author and maintainers
+
+- The owner flashed TSM8 and reported it working perfectly, the LOW click gone.
+- Analog BD's author is repeat98, its maintainers repeat98 and npp1993, so Modwerk's workflow asks for their OK before
+  a pull request: branch `analog-bd-smooth` (commit `3a13c1096`) pushed to sn1c/modwerk and the change offered in an
+  issue on repeat98/modwerk (#3177). No pull request until they say yes; it would add version 0.2.4-experimental, the
+  changelog entry and the test record. `analog-bd-local` (the 0.2.4-local build) stays local.
