@@ -568,3 +568,28 @@ All in rytm-emu and on host files; nothing flashed.
 - Not tested in the emulator: several BD ANALOG voices at once, 909 sound locks, saving and reloading the type (the
   author's AB04 tests on hardware cover the last two). Not flashed. Fallback TSM6, then TSM5; stock
   `firmware/stock/Analog-Rytm_MKII_OS1.74.syx` (cb0f99d6...).
+
+## 2026-12-22: TSM8, TSM7 with Analog BD 0.2.4-local (LOW and HIGH no longer click when turned)
+
+- Reported by users, reproduced by the owner: turning LOW while a hit sounds clicks. Cause: the desk's band weights
+  (LOW, HIGH) were worked out once a 32-sample block and applied whole at its edge, a step in the low band.
+- Change (`external/modwerk-abd`, branch `analog-bd-smooth` on main `c6ce27805`, commit `3a13c1096`, not pushed):
+  `ab_dsp.c` keeps each voice's weights where its last block ended (`ab_voice.gl2`, `gh`, after `set[]`); a block
+  moves them an eighth of the way to the knobs' (the knobs' own once under a step; about 5 ms to settle), stepping
+  every sample (`ab_desk_k.dgl2`, `dgh` at 48 and 52; `ab_desk.s` step 3: two `add.l` a sample). A hit opens on the
+  knobs, so unturned knobs and locks play as before. `tools/asm_check.py` now turns LOW and HIGH 8 steps at a time
+  while each model plays.
+- Local build: branch `analog-bd-local` (`4b34ab5ad`, `52e8db52c`, `f5be5b550`: version 0.2.4-local, evidence tier
+  none, screens retained from 0.2.3). Package `firmware/builds/packages/analog-bd-0.2.4-local-os1.74.elemod`,
+  sha256 `45f6a0db8926296cecfece57af7e33eabba33b31eaac9a5d4578cdf787f7b5be`.
+- Checks: host renders (`out/scratch/abclick/measure.py`), energy above 2 kHz of (turned - untouched): 808 LOW one
+  step -74.9 to -116.4 dBFS, 8 steps -56.1 to -97.7; 909 LOW one step -68.5 to -102.0, 8 steps -49.7 to -83.2;
+  unturned knobs and knobs set before the hit bit for bit as 0.2.3. `compare.py` against repeat98's models: output
+  identical to 0.2.3's (model path `sdk/octatrack/...`; the tool still names `octabam`). `asm_check.py` on main's
+  voices base `10094e43`: saved registers, desk 134991, bodies 270544, click 13156, noise 31648 blocks, 0 differences.
+- `firmware/builds/TSM8.syx`, sha256 `3a6c1703961784011a0ca8c62590aeb9947e36911cee1da3f77f8ba2ddc7357c`: TSM7's set
+  with this package, `--lock-in TSM7.lock.json`, lock identical (TSM7 relinked from its inputs first: byte for byte).
+  rytm-emu cold boots (`out/scratch/tsm8/check.py`, `t2`): LOW turned 8 up, 8 down, 1 up early in a hit, loudest
+  5 ms above 2 kHz of (turned - still): 808 -80.5 (TSM7) to -102.4 dBFS (TSM8), 909 -67.3 to -102.0; HIGH -103 and
+  -102 on both; untouched hits sample for sample TSM7's; only TRAP #0 exceptions. Listening files
+  `out/scratch/tsm8/listen-*.wav`. Not flashed. Fallback TSM7, then TSM6.
