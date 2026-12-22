@@ -403,3 +403,7 @@ All in rytm-emu and on host files; nothing flashed.
   pitch is TUN"; the ROM voice shipped without it. The same author's Mono Synth and Rave Stab follow notes; Analog BD
   (repeat98) transposes by the note in chromatic mode. TUN's playback range is +-7.5 semitones; notes reach -12..+23 by
   MIDI (measured), and the base allows -48..+35.
+- 2026-12-22, stock CB CLASSIC in CHRO mode (TSM2, rytm-emu's analog model, CY/CB voice of `--usb-wav`,
+  `/tmp/hha/chro3.py` with STOCK=1 TRACK=CB): the pads raise the pitch a semitone each. Against SD, matched by resampling:
+  CP +2.00, BT +3.30, LT +4.10, MT +5.30, HT +6.10, CH +6.85, OH +7.85, CY +8.95 (expected +2..+9); RS and CB fit
+  poorly (the analog oscillators' phase is not reset, residuals 30 to 110 %). BD's hit was not caught.
