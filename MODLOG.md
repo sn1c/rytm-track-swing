@@ -450,3 +450,38 @@ All in rytm-emu and on host files; nothing flashed.
   dearest block), FIX would be about 3.9 % mean and 5.1 % at its dearest block per voice ringing, TAPE about 2.6 %.
 - Not tested: on a unit (sound, CPU, the tap and the type surviving a project save and power cycle, which the base
   does for SY MONO by the author's report); FIX with slides or TUN turned mid-hit by ear.
+
+## 2026-12-22: TSM5, TSM4 with STR on E instead of the tap (local change)
+
+- Why: the user preferred a knob to a tap (a number, lockable per step, a MIDI CC), as the Octatrack's TSTR.
+- Change (worktree `external/modwerk-hh`, branch `hh-alloy-chro`, commit `7d2c7a9d0` on `d13ae6a56`, not pushed, not
+  for the PR), version
+  `0.1.3-str-local`: the type mechanism and the tap removed (`mw_voice.types` 1); E (sound index 16, CC 23) is STR,
+  "Stretch", 0..127, default 0; the hit takes FIX from 64 (`ha_rom_hit` keeps it in the voice, so turning STR during a
+  hit leaves that hit as it started). Host checks: the 31 pass, one new (STR to FIX 100 ms into a TAPE hit).
+- A 0..1 record failed first in rytm-emu: no pointer travel on the base's plain dial, and a step down after a step up
+  did nothing. 0..127 with a threshold replaced it.
+- Package `firmware/builds/packages/hh-alloy-0.1.3-str-local-os1.74.elemod`, sha256
+  `39f181e1a57302c9fb36d30915c56b690af725fb6575239658024df8870c9b30`; `firmware/builds/TSM5.syx`, sha256
+  `b3d60f2bf81898b1ef45bc3cd97eaa0da01b092e2a3da253b70ae1ba20280b95`, `--lock-in TSM4.lock.json`, layout identical
+  (built in `out/scratch`, copied unchanged). Not flashed. Throwaway images in `out/scratch` for the question below,
+  never to be flashed: `NEVER-FLASH-min.syx` (base and HH Alloy alone), `NEVER-FLASH-F.syx` and `NEVER-FLASH-G.syx`
+  (STR on F or G).
+- CC 23 at 0 and 63 played TAPE, at 64 and 127 FIX. Panel turns of E (and of F, G on the throwaways) seemed not to
+  reach the voice: the screen showed 67 and the note played TAPE. The cause was the test, not the firmware. rytm-emu's
+  `--nudge` queues one panel message a value step, 10M instructions (50 ms) apart in one queue for all nudges, two
+  wake-up messages first on an idle encoder (`machine.rs` `nudge_steps`), whatever the spacing asked: 17 nudges of 8
+  were about 138 messages, delivered 5700M to about 7080M. E's value was 28 when the note played at 6000M and 67 when
+  that run ended at 6400M (`DTBOOT_PEEK` on the CH track's target `0x8000e870`, its smoothed copy `0x8000f46c` and
+  engine word `0x8000fa68`, which hold index 16; an end-of-run SRAM diff of panel against CC differs only there).
+  Notes after 6400M play FIX, 506.8 ms, as CC's 506.5. TUN and DEC seemed to work because any part of their turn is
+  heard. The earlier "panel turns to 70, 100, 127 stay TAPE" are the same artefact.
+- Step lock (`out/scratch/lockstr.sh`, TSM5, TUN 127 by CC so that FIX differs from TAPE): GRID RECORDING, step 5
+  (empty in this pattern) held while E is nudged up, then PLAY. E's engine word reads 92 at step 5 and 0 elsewhere,
+  the sound's STR stays 0. Against a take with a plain trig on step 5 (one tap of T5), the locked trig is the same for
+  16.02 ms from its onset, FIX's mark, then louder (TAPE shortens at +7.5 semitones, FIX does not); every other step
+  the same, in both bars. A take with every hit FIX (CC 23) does not match step 5 sample for sample: `ha_rom_hit`
+  keeps the envelope and the colour filter from the hit it cuts, and that take's earlier hits are FIX.
+- Tooling: freshly compiled host binaries in `out/scratch` were killed and removed, sandboxed or not, probably by the
+  endpoint security software; not worked around (the ASan build of the TAPE identity tool ran, identical).
+- Not tested: the dial's picture away from 0; on a unit.
