@@ -548,3 +548,23 @@ All in rytm-emu and on host files; nothing flashed.
 - Modwerk's workflow asks for the module author's OK before a pull request changing their module: asked chevyone
   (and repeat98 for the young-module exception) in repeat98/modwerk#3175. The draft PR's body waits in
   `out/scratch/hh020/pr.md`; no pull request until chevyone says yes.
+
+## 2026-12-22: TSM7, TSM6 with Analog BD 0.2.3-experimental and HH Alloy as the 0.2.0-experimental package
+
+- Analog BD (repeat98's 808/909 models, npp1993's Rytm port, MIT): Modwerk's vendored
+  `analog-bd-0.2.3-experimental-os1.74.elemod` (sha256 `1251b3ca8e66…`), unchanged. Slot 36, BD ANALOG on the BD, SD
+  and BT tracks only (three voices at most); 808/909 by a tap of encoder B, saved in the voice type field of the
+  sound (TSM's lock has carried it since TS08). Declares no conflicts or requirements beyond the voices base.
+- HH Alloy: `firmware/builds/packages/hh-alloy-0.2.0-experimental-os1.74.elemod` (`5999972f…1c6a`), field for field
+  TSM6's 0.1.4-local but for version and description, so the owner's runs are of the package under review in #3175.
+- Check first: TSM6 relinked from its inputs (`--lock-in TSM5.lock.json`) is byte for byte `firmware/builds/TSM6.syx`.
+- `firmware/builds/TSM7.syx`, sha256 `c41487ca6b48f8824e4d4d52f20fe617502576126481836dbc2f39cedd94c62b`: TSM6's set
+  with both packages, `--lock-in TSM6.lock.json`; `TSM7.lock.json` equals TSM6's (same fields, generation, nothing
+  new or freed), so saved projects keep their data. Flash headroom 1142336 (TSM6 1155344), RAM spare 3727232.
+- rytm-emu, cold boots without a card (`out/scratch/tsm7/check.py`, results in `t1`): only TRAP #0 exceptions; BD
+  ANALOG after BD ACOUSTIC in the BD track's list; SYNTH page TUN TON ATK DEC / SWP LOW HI LEV, one tap of B: SWT.
+  Two pad hits each, BD voice channel: 808 peak 0.349, 985.9 ms to -50 dB; 909 peak 0.445, 1482.4 ms; two taps give
+  the 808 back sample for sample. HH ALLOY on CH: TSM7's voice channel is HA30's sample for sample.
+- Not tested in the emulator: several BD ANALOG voices at once, 909 sound locks, saving and reloading the type (the
+  author's AB04 tests on hardware cover the last two). Not flashed. Fallback TSM6, then TSM5; stock
+  `firmware/stock/Analog-Rytm_MKII_OS1.74.syx` (cb0f99d6...).
