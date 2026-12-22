@@ -407,3 +407,46 @@ All in rytm-emu and on host files; nothing flashed.
   `/tmp/hha/chro3.py` with STOCK=1 TRACK=CB): the pads raise the pitch a semitone each. Against SD, matched by resampling:
   CP +2.00, BT +3.30, LT +4.10, MT +5.30, HT +6.10, CH +6.85, OH +7.85, CY +8.95 (expected +2..+9); RS and CB fit
   poorly (the analog oscillators' phase is not reset, residuals 30 to 110 %). BD's hit was not caught.
+
+## 2026-12-22: TSM4, TSM3 with HH Alloy TAPE / FIX (local change)
+
+- Why: on TSM3 a higher note also shortens HH Alloy (a sample's repitch), while stock's analog machines keep their
+  decay when pitched (CB CLASSIC by pads, above). The user asked for both behaviours on a switch, with neither the note
+  nor TUN changing the length in the fixed one.
+- Change (worktree `external/modwerk-hh`, branch `hh-alloy-chro`, commit `d13ae6a56` on `54f6acf24`, not pushed, not
+  for the PR), version `0.1.2-fix-local`, evidence tier `none`: two types through the base's type mechanism
+  (`mw_voice.types` 2, a tap of A, as SY RAVE's on slots 40-42; the bottom bar names TAPE or FIX; A stays TUN, its long
+  name "Tune, the length follows" / "Tune, the length stays"). TAPE, the default, is the old render path. FIX: two read
+  heads at the pitch, each restarting in turn at an anchor that advances at the hit's own speed, crossfaded over 16 ms
+  (24 blocks); the first 16 ms are head A alone from the hit's start (the strike as TAPE), and FIX stays on one head
+  until the pitch leaves 1.0. The crossfade keeps the power of heads that correlate 0.45: equal-power (sin) swelled
+  1.3 to 1.9 dB mid-crossfade and linear dipped 1.0 to 1.9 dB on the host, because the heads read the hat's low end and
+  DC a few ms apart; `x / sqrt(x^2 + (1-x)^2 + 2 rho x (1-x))` at rho 0.45 leaves at most 0.83 dB over the cycle
+  (`tools/gen_tables.py`, `ha_fade_tab`).
+- Saved sounds open in TAPE: the type lives in the sound's `mw_voice_type` field (sound 0/3, in the lock since TS08);
+  with one type before, a tap could only store 0, and no other typed voice is in this set. The base does not reset the
+  type on a machine change.
+- Host (`tools/run_host_test.sh`, UBSan): the 24 checks pass, plus six: FIX at its own pitch is TAPE sample for
+  sample; FIX's first 16 ms are TAPE's at a fifth up; no step larger than TAPE's (0.465 vs 0.522); notes -12..+12 and
+  TUN 0 / 127 end within 15.1 ms of the hit at its own pitch at DEC 127 and 90; the level swings at most 0.83 dB over
+  the heads' cycle; a new hit restarts the heads. TAPE against 0.1.1 (`/tmp/hha/tape_dump.c`): 336 hits x 64,000
+  samples with a retrigger and a TUN move, byte for byte identical. FIX's mean level against the hit at its own pitch:
+  within 0.5 dB at DEC 127 for -12..+12; with a short DEC (30) 1.3 to 2.6 dB lower, 4.5 dB at +24.
+- Package `firmware/builds/packages/hh-alloy-0.1.2-fix-local-os1.74.elemod`, sha256
+  `57cec1ca48f6a819751368d54e75d8c7512f423d499630a4113783e9cadaaa3e`.
+- `firmware/builds/TSM4.syx`, sha256 `dd18ea75d39e7644d085dece7294dc46f884b800df0065cc785a0cbf1fd88121`: TSM3's set with
+  this package, `--lock-in TSM3.lock.json`; `TSM4.lock.json`'s fields, ancestors and layout identical to TSM3's. Not
+  flashed.
+- rytm-emu (`tsm4.img`, `tsm4-boot.snap`; `/tmp/hha/fix.py`, chro.py plus `TAP=n`: SRC, then PUSH_A n times): MIDI
+  notes 24 30 36 43 48 55 at DEC 127. TAPE: 991.9 701.5 496.1 331.1 248.0 165.5 ms, TSM3's exactly, and the whole run's
+  CH/OH voice sample for sample TSM3's. FIX (one tap): 506.5 502.7 496.1 490.7 487.8 485.2 ms; every hit's first 16 ms
+  TAPE's sample for sample, note 36 whole. Two taps: TAPE again. Screens `out/ui/hh-alloy/synth-tsm4-fix.png` and
+  `synth-tsm4-tape.png`: bottom bar FIX / TAPE, A still TUN. `regress.sh` (`out/hits/regress-tm4.log`) the same as
+  TSM3's.
+- CPU, the base's `mw_voice_meter` for slot 41 (marker `0xab0cc0de` at `0x47b55d00` in TSM4's RAM, found in the
+  snapshot's DDR; `DTBOOT_PEEK`), the same six notes: ticks a block TSM3 1241 (max 1531), TSM4 TAPE 1407 (+13 %, max
+  1697; the table read and the strike / tilt / envelope now run as two passes over a block), FIX 2149 (+73 %, max
+  2534). The emulator's timer is not cycle-exact; scaled by the author's unit figure for this code (2.27 % mean, 3.06 %
+  dearest block), FIX would be about 3.9 % mean and 5.1 % at its dearest block per voice ringing, TAPE about 2.6 %.
+- Not tested: on a unit (sound, CPU, the tap and the type surviving a project save and power cycle, which the base
+  does for SY MONO by the author's report); FIX with slides or TUN turned mid-hit by ear.
