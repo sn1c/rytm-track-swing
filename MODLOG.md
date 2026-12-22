@@ -366,3 +366,31 @@ All in rytm-emu and on host files; nothing flashed.
   Quick Trig Conditions (0.2.0-experimental) takes trig + UP / DOWN / FILL in GRID RECORDING; Improved FLTR, HH Alloy,
   Dice Lock (0.1.0-experimental) act only when chosen or gestured; Light Taps off by default; Euclid Accents 1.2.0,
   Filter Hz 1.3.1 (display only) and LFO RND 1.2.0 opt-in or display.
+
+## 2026-12-22: TSM3, TSM2 with HH Alloy following notes (local change)
+
+- HH Alloy 0.1.0 ignores the note: its hit and render read TUN, DEC, STK, COL and velocity, never the base's
+  `mw_voice_play.ratio` (Mono Synth, Rave Stab and Analog BD read it). Correction to an earlier answer: TUN moves the
+  playback by 5/16 of its 3/8 semitone, about 0.117 semitone (11.7 cents) a step (`ha_rom_step`; TESTING: -750 and
+  +738 cents at 0 and 127), so a semitone is about 8.5 TUN steps.
+- Change (worktree `external/modwerk-hh`, local branch `hh-alloy-chro`, commit `54f6acf24` on `0a7bb2d87`, not
+  pushed, not for the PR): `ha_rom_knobs.ratio` from `p->ratio`; `ha_rom_render`'s step is
+  `qmul(ha_rom_step(tune) << 3, ratio)`, exactly the old step at ratio 1.0 (Q28). Version `0.1.1-chro-local`; evidence
+  tier `none` (no hardware test of this version); `retainedUiVersion` `0.1.0-experimental` (page and list unchanged, the
+  author's screenshots kept). README: one line on notes.
+- Before the change, the unmodified module rebuilt to the shipped package's code byte for byte (only the catalog
+  description differs). Host tests (`tools/run_host_test.sh`, UBSan): the 21 checks pass, plus three new: notes 48, 60, 72
+  end at 993.3, 497.2, 249.1 ms; a fifth reads 698.3 cents faster; +35 semitones plays, peak 0.47.
+- Package `firmware/builds/packages/hh-alloy-0.1.1-chro-local-os1.74.elemod`, sha256
+  `d189123a420649799e4cba3c6f5e5d02a3d532e0cef6b46242cbe6286e2e9a33`, two builds identical, the committed source gives
+  the same. Against 0.1.0: the description and relocation offsets (code 12 to 32 bytes longer).
+- `firmware/builds/TSM3.syx`, sha256 `c01c460b0bcc13fee9a3d82554440b78a9510a865ac1120d69ec8ef7b771eea6`: TSM2's set with
+  this package, `--lock-in TSM2.lock.json`; lock `TSM3.lock.json` equivalent to TSM2's. Not flashed.
+- rytm-emu (`tsm3.img`, `tsm3-boot.snap`; `/tmp/hha/chro.py`: CH track, CC 15 41, the module's neutral voice path,
+  CH/OH voice from `--usb-wav`, a hit's length to -50 dB): MIDI notes on the auto channel 24..59 play -12 to +23
+  semitones on TSM3 (each within 0.02), MIDI 36 the unshifted pitch; TSM2 plays all at one length. 60 and up are silent
+  on both (stock's range). CHRO mode, the 12 pads: TSM3 0 to +11 semitones within 0.01; TSM2 one pitch. MIDI 36:
+  CH/OH voice and MAIN L sample for sample identical to TSM2 (335,968 samples, 0 differ). `regress.sh` the same as
+  TS08's.
+- Not tested: on a unit; a trig's NOTE lock and slides in a pattern (the base recomputes the ratio each block, so a
+  slide should glide); low notes' cost (one more multiply a block).
