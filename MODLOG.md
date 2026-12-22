@@ -394,3 +394,12 @@ All in rytm-emu and on host files; nothing flashed.
   TS08's.
 - Not tested: on a unit; a trig's NOTE lock and slides in a pattern (the base recomputes the ratio each block, so a
   slide should glide); low notes' cost (one more multiply a block).
+- 2026-12-22, more TSM3 tests in rytm-emu. A NOTE lock (`/tmp/hha/lockrun.sh`: GRID RECORDING, step 5's existing CH
+  trig held, knob A 7 x 4 counts: the screen reads D#3 (+3), inverted), then PLAY: TSM2 and TSM3 differ only at step 5,
+  once a bar (6974.7 and 8864.7 ms); TSM3's hit matches TSM2's read +3.00 semitones faster (`lockdiff.py`, 1.2 %
+  residual); every other hit sample for sample the same. A zero-crossing pitch estimate (`chro2.py`) proved too
+  coarse (0, +1, +4, +6, +8 read as 0, +2.7, +4.0, +5.2, +7.0), so stock CH CLASSIC's response to CHRO stays unknown.
+- The author's intent: chevyone's first commit (`175dcf128`) gave the synth engine the ratio with "not used: a hat's
+  pitch is TUN"; the ROM voice shipped without it. The same author's Mono Synth and Rave Stab follow notes; Analog BD
+  (repeat98) transposes by the note in chromatic mode. TUN's playback range is +-7.5 semitones; notes reach -12..+23 by
+  MIDI (measured), and the base allows -48..+35.
