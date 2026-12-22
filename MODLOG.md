@@ -530,3 +530,21 @@ All in rytm-emu and on host files; nothing flashed.
   and OH lists with HH ALLOY after HH LAB. In rytm-emu on TSM6 a single nudge leaves stock's RST and STR alike
   unchanged (the switch profile's 6 counts against the nudge's 4); two flip both. Not flashed. Fallback TSM5, then
   TSM4; stock `firmware/stock/Analog-Rytm_MKII_OS1.74.syx` (cb0f99d6...).
+
+## 2026-12-22: TSM6 flashed by the owner; HH Alloy 0.2.0-experimental prepared for Modwerk (not submitted)
+
+- The owner flashed TSM6 and played about 30 minutes: HH ALLOY on CH and OH, after HH LAB; STR switch, F/G boxes;
+  CHRO notes, TAPE and FIX by ear; locks; beside the other modules; project save and reload. Reported as working.
+- Modwerk worktree `external/modwerk-hhpr`, branch `hh-alloy-0.2` on main `02a9cad11`, pushed to sn1c/modwerk: `0722797ad`
+  (source, docs, emulator screenshots, cases, changelog), `ae37f76a8` (package
+  `hh-alloy-0.2.0-experimental-os1.74.elemod`, sha256 `5999972f…1c6a`; field for field 0.1.4-local's but for version
+  and description), `114d64179` (pin, vendor, version record, test procedure, verification). Modwerk's checks green.
+- Test images, rytm-emu only, never to be flashed (`out/scratch/hh020/final`): `HA30.syx` `995b76c3…` (voices base
+  `93c5cf27` + the package alone; the evidence and capture image), `NEVER-FLASH-HC10.syx` `088276b6…` (the same base
+  + the pinned 0.1.0 package, for comparison); `out/procedure-hh-dev/hh-alloy.syx` `96d2a726…` (HA31, a voices
+  development base `f88f4a32` from `machine:base --dev`, for the test procedure's step 5).
+- Found: on 0.1.0, CC 23 writes 127 into E (index 16), panel turns do not; such a sound opens in FIX on 0.2.0 (now
+  in README, changelog, manifest).
+- Modwerk's workflow asks for the module author's OK before a pull request changing their module: asked chevyone
+  (and repeat98 for the young-module exception) in repeat98/modwerk#3175. The draft PR's body waits in
+  `out/scratch/hh020/pr.md`; no pull request until chevyone says yes.
