@@ -348,3 +348,21 @@ All in rytm-emu and on host files; nothing flashed.
   Improved AMP's as well.
 - HH Alloy: a voice's hit comes from stock's trig in the audio interrupt (`modwerk/voice.h`), the trig Track Swing
   times, so its hats should follow a track's swing; not measured (the regression kit has no HH Alloy track).
+
+## 2026-12-22: TSM2, TSM1 without Improved AMP
+
+- The owner dropped Improved AMP (always on; reads saved HLD, ATK, DEC, REL and OVR bytes on new curves).
+- Set: Track Swing 0.4.3, Dice Lock, Euclid Accents, Filter Hz, HH Alloy, Improved FLTR, LFO RND, Light Taps, Quick
+  Trig Conditions, Improved Modulation, from the vendored catalog at Modwerk `0a7bb2d8`, on the voices base `93c5cf27`.
+  Linked with `--lock-in firmware/builds/TSM1.lock.json`; the new lock's fields, layout and ancestors equal TSM1's, so
+  patterns and projects saved on TS08 or TSM1 read the same. `firmware/builds/TSM2.syx`, sha256
+  `e46af74a78b0c1a08b9b60d8972b98030b94ee839489432ef8a1d7bcac8eca96`, lock `TSM2.lock.json`. Not flashed.
+- rytm-emu (card copy `firmware/emu/tsm2.img`, snapshot `tsm2-boot.snap`): `regress.sh` identical to TS08's: all
+  verdicts OK, every same-hits case SAME within 0.042 ms (BT plays; scene case 59 / 59), pattern change as stock, clear,
+  undo, paste as TS08, 129 patterns at PTN. Popup after knob A 17 clicks and LEVEL 5: byte-identical to TS08's.
+- Remaining modules by how far they move stock, from their READMEs: Improved Modulation (0.8.0-experimental) changes
+  stock chords (PERF + PLAY clears instead of starting, PERF + RECORD / STOP copy and paste, FIX or CHRO + PLAY clears
+  links, PERF + knob edits locks) and RECORD + YES writes performance moves into the pattern, lengthening tracks;
+  Quick Trig Conditions (0.2.0-experimental) takes trig + UP / DOWN / FILL in GRID RECORDING; Improved FLTR, HH Alloy,
+  Dice Lock (0.1.0-experimental) act only when chosen or gestured; Light Taps off by default; Euclid Accents 1.2.0,
+  Filter Hz 1.3.1 (display only) and LFO RND 1.2.0 opt-in or display.
