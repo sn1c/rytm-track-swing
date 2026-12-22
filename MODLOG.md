@@ -601,3 +601,24 @@ All in rytm-emu and on host files; nothing flashed.
   a pull request: branch `analog-bd-smooth` (commit `3a13c1096`) pushed to sn1c/modwerk and the change offered in an
   issue on repeat98/modwerk (#3177). No pull request until they say yes; it would add version 0.2.4-experimental, the
   changelog entry and the test record. `analog-bd-local` (the 0.2.4-local build) stays local.
+
+## 2026-12-22: TSM9, TSM8 with SY RAVE, SY MONO and SY KEYS
+
+- SY RAVE: Modwerk's vendored `rave-stab-0.2.0-experimental-os1.74.elemod` (`ac7cb38abfce…`), slot 39, chevyone,
+  author-hardware. About 5 % of the audio block per ringing chord, six together about 15 % (author's README).
+- SY MONO: vendored `mono-synth-0.1.0-experimental-os1.74.elemod` (`64d9877cfa8b…`), slot 40, chevyone,
+  author-hardware. About 4 % a voice at its dearest; stops rendering once its AMP has closed (not with DEC INF).
+- SY KEYS: not in the library. chevyone's pinned package from draft PR repeat98/modwerk#2843 (head `e42039de0`),
+  `firmware/builds/packages/sy-keys-0.2.0-experimental-os1.74.elemod` (`6512a2b2c2ff…`, the PR's vendor and import
+  copies identical). Slot 37; about 9 points of the block for a three-note POLY chord, 1 for one note (author's
+  unit). Subscribes `ev_amp_record`, which the voices base `93c5cf27` has. Caveat: a draft; if its slot changes
+  before release, sounds saved with it load as DISABLE on that release.
+- None of the three adds mod storage or declares conflicts. Check first: TSM8 relinked from its inputs, byte for byte.
+- `firmware/builds/TSM9.syx`, sha256 `0e03b1ef9c691ef23165d8a88b01cd619d10e5af774f391f6935b1518b9c4de8`: TSM8's set
+  with the three, `--lock-in TSM8.lock.json`, lock identical. Flash headroom 1133184, RAM spare 3707304.
+- rytm-emu cold boots (`out/scratch/tsm9/check.py`, `t1`): SY KEYS, SY RAVE, SY MONO together in the SY section of
+  the list; each SYNTH page (POLY SUB DEP POR / 8' DET RAT LEV, FREE; T-1 PCH CHD STR / WAV VOI DET LEV; T16 LFO MOD
+  PLS / SAW SUB NSE LEV); a pad hit sounds on each (LT 0.044, SD 0.296, MT 0.114 peak); BD ANALOG, SY RAVE, SY KEYS,
+  SY MONO and HH ALLOY hit together all sound; BD ANALOG and HH ALLOY alone sample for sample as on TSM8; only
+  TRAP #0 exceptions. The emulator does not judge timing: CPU load with many voices ringing is the authors' figures
+  only. Not flashed. Fallback TSM8, then TSM7.
