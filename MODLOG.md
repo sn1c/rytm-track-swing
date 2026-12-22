@@ -485,3 +485,48 @@ All in rytm-emu and on host files; nothing flashed.
 - Tooling: freshly compiled host binaries in `out/scratch` were killed and removed, sandboxed or not, probably by the
   endpoint security software; not worked around (the ASan build of the TAPE identity tool ran, identical).
 - Not tested: the dial's picture away from 0; on a unit.
+
+## 2026-12-22: TSM6, TSM5 with HH Alloy 0.1.4-local (STR switch, F/G boxes, listed after HH LAB)
+
+- F and G as stock's dithered boxes: `mw_voice.none` = `MW_VOICE_NONE(12) | MW_VOICE_NONE(14)`, the base's support
+  from repeat98/modwerk#2402 (merged 3 December; the voices base `93c5cf27` was pinned 20 December, after it), which
+  the author tried on a unit as HA23. rytm-emu, `out/scratch/NEVER-FLASH-none.syx` (base and HH Alloy alone): the
+  SYNTH page shows the two boxes; CC 19 and 21 at 127 leave indices 12 and 14 as they were (on the minimal image
+  without the change they wrote 127), turns of F and G do nothing, every hit the same, CC 23 still FIX.
+- HH ALLOY right after the stock HH machines (HH BASIC, HH LAB) on both tracks: `home` 8 (CH) -> 9 (OH), as stock's
+  HH BASIC and HH LAB. A track's list holds its own machines, then other tracks', then home -1's, each group sorted
+  by section, ties in machine-number order. With home CH it sat between CH METALLIC and OH CLASSIC on CH's list. A
+  first try with home 10 (CY) put it last on both lists, after CH METALLIC on OH's; the owner chose after HH LAB. Stock reads home only through `0x40007116`, and
+  only the list builder (`0x400bebce`) references it (three sites; the table `0x401bf42c` has no other reference; in
+  rytm-emu `--watch-read` saw it read only while the list was open). Note: `out/fw/*/section_3_MAIN_OS.bin` loads at
+  `0x40000400`. rytm-emu lists after the change: CH: CH CLASSIC, CH METALLIC, OH CLASSIC, OH METALLIC, HH BASIC,
+  HH LAB, HH ALLOY; OH: OH CLASSIC, OH METALLIC, HH BASIC, HH LAB, HH ALLOY, CH CLASSIC, CH METALLIC; CY's list
+  without it (only the CH/OH voice runs it). HH ALLOY still plays on CH (CC 23 FIX: 506.5 ms).
+- STR as a switch (0..1), drawn and named as stock's. Findings first: stock's two-value knobs (HH BASIC's RST id
+  224, UT IMPULSE's POL, the sample's LOP, the delay's X) keep their widget in the RAM record (`0x419a4888 + 84 id`):
+  word 4 the encoder profile (switches `0x417e37ac`: no acceleration, 6 counts a step; the plain dial `0x417e37e4`:
+  acceleration 2, 3 counts), words 5-8 the value text (`%d` at `0x400fb4c0`; ON / OFF at `0x400fb56c`; NEG / POS at
+  `0x400fb596`), 9-12 the picture (the switch `0x400fedf4`, the plain dial `0x400feaa4`), 13-16 common, 17-20 FUNC's
+  jump. The callbacks' storage holds the same four flags for every widget, no parameter id. In rytm-emu stock's RST
+  also takes two steps down after one up: the first step back is absorbed, so the 0..1 STR's "step down after a step
+  up did nothing" (0.1.3 attempt) was stock's behaviour, not a fault; its real lacks were the picture and the text.
+- Change: STR `0, 1, 0`, FIX when the knob is not 0. `ha_tick` (ev_tick, order 60, after the base's first-tick
+  dials at 50) gives STR's record RST's profile, picture and jump whenever they differ, after checking id 224 is
+  slot 24's index 14 with range 0..1 (else STR keeps the plain dial). `hh_alloy_params` (core_params, order 9, before
+  the base's 10, as Rave Stab's) answers TAPE or FIX for slot 41's index 16 and passes the rest. `build.json`:
+  `-DPARAM_RECORDS_AT=0x401bfbc8` for 1.74; `modwerk.module.json` lists `ev_tick`.
+- rytm-emu (`out/scratch/NEVER-FLASH-none.syx`): the switch picture, off at rest; one step up: header STRETCH, FIX
+  under it; a second step down: TAPE. Note 24: untouched TAPE 991.9 ms; CC 23 at 127, CC 23 at 1 and one panel step
+  FIX 506.5 ms. Step lock on step 5 (`lockstr.sh`): the locked trig departs from a plain trig 16.02 ms after its
+  onset, both bars. STR's record (389) after boot: RST's profile, picture and jump words.
+- Caveat: a value saved on TSM5's 0..127 STR from 1 to 63 (TAPE there) plays FIX here.
+- Commit `5550f9990` on `7d2c7a9d0` (worktree `external/modwerk-hh`, branch `hh-alloy-chro`, not pushed, not for
+  the PR). Package `firmware/builds/packages/hh-alloy-0.1.4-local-os1.74.elemod`, sha256
+  `636da19cdaaa532931c4201f74208149e7ffbebd94f274caeedab4b88ff9f964` (rebuilt from the commit: the same bytes).
+- `firmware/builds/TSM6.syx`, sha256 `1e584555503df4c6906965558e87acee52f210676d164de66cf42e0b34fe86ea`: TSM5's
+  set with this package, `--lock-in TSM5.lock.json`, layout identical. Checks: host tests all pass; rytm-emu cold
+  boot (32 TRAP #0 only, as the scratch image), idle at 5000M 819657 against TSM5's 819678; the switch picture and
+  TAPE/FIX; CC 23 at 127 FIX; panel steps landed before the note FIX; step lock departs at 16.02 ms, both bars; CH
+  and OH lists with HH ALLOY after HH LAB. In rytm-emu on TSM6 a single nudge leaves stock's RST and STR alike
+  unchanged (the switch profile's 6 counts against the nudge's 4); two flip both. Not flashed. Fallback TSM5, then
+  TSM4; stock `firmware/stock/Analog-Rytm_MKII_OS1.74.syx` (cb0f99d6...).
