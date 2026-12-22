@@ -631,3 +631,19 @@ All in rytm-emu and on host files; nothing flashed.
   so every path in this log still resolves. All 99 files' sha256 identical before and after; stock `cb0f99d6…`.
 - `analog-rytm` is the owner's private index repo: README, `firmware/SHA256SUMS`, lockfiles and link logs
   (the firmware itself stays out of git), and this repo, the owner's Modwerk fork and rytm-emu as submodules.
+
+## 2026-12-22: Track Swing PR ready for review (repeat98/modwerk#3131)
+
+- CI on `0a7bb2d8` had passed (12 checks). The maintainer bot asked for a unit pass on the build that ships, live
+  recording or a note that it is untested, and the checklist.
+- `main` had moved 138 commits and replaced the plain base `1ff3ad57` with `8c2aecf9` (runtime loader back in the
+  release bases). Merged `main` into `track-swing` (`efeafc71`, no conflicts). `test:procedure` on `8c2aecf9`, label
+  TS09: `9de588cb410dbfc333f515e5151882a2d64910c946b5e08caa3c81a7f5cdd64c`, field at track bit 0. In rytm-emu: cold
+  boot to the kit screen, `regress.sh` as TS08p (every verdict OK, every same-hits SAME, pattern change, clear,
+  undo, paste, 129 patterns at PTN), the three screenshots byte-identical. Kept as
+  `firmware/builds/TS09p-procedure.syx` (in SHA256SUMS). Not flashed.
+- Owner's unit result recorded as he gave it: TSM9 (voices base, Track Swing beside 13 modules), popup, a track's
+  swing by ear, save, reload, power cycle all worked; live recording not tried. `9de588cb` itself not run on the
+  unit; TESTING.md, the manifest, the verification record and the PR say so.
+- `78f8647b`: those records. `pr:ready` passed (after its practice task); `pr:body` passed. Checklist ticked with
+  the owner's OK, PR marked ready. CI on the new head waits for a maintainer's approval (`action_required`).
