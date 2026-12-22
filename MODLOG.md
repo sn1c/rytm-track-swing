@@ -622,3 +622,12 @@ All in rytm-emu and on host files; nothing flashed.
   SY MONO and HH ALLOY hit together all sound; BD ANALOG and HH ALLOY alone sample for sample as on TSM8; only
   TRAP #0 exceptions. The emulator does not judge timing: CPU load with many voices ringing is the authors' figures
   only. Not flashed. Fallback TSM8, then TSM7.
+
+## 2026-12-22: TSM9 flashed by the owner; firmware moved to `~/Projects/Personal/analog-rytm`
+
+- The owner flashed TSM9 and played SY RAVE, SY MONO and SY KEYS: "They all sound super dope".
+- `firmware/` (stock, builds, packages, emulator cards) moved to `~/Projects/Personal/analog-rytm/firmware`, a rename
+  on the same disk; `firmware` here is now a link to it (`../analog-rytm/firmware`, excluded in `.git/info/exclude`),
+  so every path in this log still resolves. All 99 files' sha256 identical before and after; stock `cb0f99d6…`.
+- `analog-rytm` is the owner's private index repo: README, `firmware/SHA256SUMS`, lockfiles and link logs
+  (the firmware itself stays out of git), and this repo, the owner's Modwerk fork and rytm-emu as submodules.
