@@ -794,3 +794,28 @@ All in rytm-emu and on host files; nothing flashed.
   - Cold boot on TM11's saved card (SY ACID 303 on LT, SY ACID VCF on MT): LT's hit and line sample for sample;
     MT greyed and silent, no fault. A track saved with SY ACID VCF needs another machine on TM12.
 - Kept per REBUILD; TM12's set, lockfile and the 0.0.3 package committed in analog-rytm. Not flashed.
+
+## 2026-12-23: TM13, TM12 with SY ACID 0.0.4-local and ACID GEN (checked in rytm-emu, not flashed)
+
+- The owner's ask: a slide and a randomised bassline on SY ACID 303. Slides are trig flags (GRID RECORDING,
+  FUNC + BANK H = SLIDE, the trig key); SY ACID 303's glide follows the next trig's NOTE, while TUN locks slide as a
+  stock parameter slide (linear over the whole gap), so notes beat TUN locks for acid lines.
+- ACID GEN (`src/gen.c`, SY ACID 0.0.4-local, `5b7499de9` on `acid-303-local`, local only): on an SY ACID 303 track,
+  SRC pressed again on the SYNTH page opens it over the page, again closes it. Stock's SRC key never steps the
+  core's page lists (`core_view_pages` with view 0 added nothing, on HT as on LT), so the module takes the press
+  itself while the SYNTH page (vtable `0x401e37ac`, page 0) is the top view under the see-through ones.
+  A ROOT, B SCALE (MIN PHR DOR PENT MAJ CHR), C OCT, D LEN, E DENS, F ACC, G SLD, H SEED; each turn writes the line
+  over the track's 64 steps (trig word `0x0381` plus accent/slide, note, condition none) with one notice. Every
+  choice rolls per step on its own, so DENS adds and removes notes without moving the rest. Step 1 always a trig;
+  slides only before a trig; a second accent in a row at a quarter of ACC. NO restores the trig words, notes and
+  conditions as they were before the first turn; YES keeps the line; locks are left alone (owner's call). The
+  build needs `-fno-late-combine-instructions` (the SDK's ColdFire check).
+- `sets/TM13.json` (analog-rytm, `6a2cf5c`): TM12 with acid-voice 0.0.4-local (package `67703b25…`).
+  `firmware/builds/TM13.syx`, sha256 `72d0884bca1c8b6cd9c86db9d9e3f1458484aae31b9839075667b80fc26a4074`;
+  lockfile identical to TM12's.
+- rytm-emu (`out/scratch/tm10/gen.py TM13`): SRC opens and closes it; BD's SRC does not; turns write the line, NO
+  restores the four user trigs exactly, YES then NO keeps the line, SRC out keeps it, LFO then SRC shows the SYNTH
+  page and SRC again ACID GEN; a SEED turn while playing rewrites the line as it plays; on a fresh card the line
+  survives the power-fail save and a cold boot. `soak.py 300 TM13`: as TM12 (both SY ACID 303 lines within 0.56 dB,
+  meters unchanged); only TRAP #0.
+- Kept per REBUILD. Not flashed.
