@@ -819,3 +819,17 @@ All in rytm-emu and on host files; nothing flashed.
   survives the power-fail save and a cold boot. `soak.py 300 TM13`: as TM12 (both SY ACID 303 lines within 0.56 dB,
   meters unchanged); only TRAP #0.
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-23: TM14, TM13 with SY ACID 0.0.5-local (checked in rytm-emu, not flashed)
+
+- From the owner's look at TM13's screens: ACID GEN's title sat on rows 5-9 and spilled out of the header's box
+  (stock's kit name is on rows 2-6; the earlier "one pixel lower" went the wrong way); the knobs ran with stock's
+  speed-up (8 quick detents took LEN 16 to 1); accents and slides were hard to see in the line.
+- SY ACID 0.0.5-local (`176dade79` on `acid-303-local`, local only): the title on rows 2-6; LEN a step a detent,
+  OCT, DENS, ACC and SLD 5 % a detent whatever the knob's speed, SEED with stock's speed-up, ROOT and SCALE as
+  before; accents three rows tall, a slide runs to its step's end and climbs or falls to the next note.
+- `sets/TM14.json` (analog-rytm): TM13 with acid-voice 0.0.5-local (package `d5c91739…`). `firmware/builds/TM14.syx`,
+  sha256 `b5510622f6b2a424358d4b2bd3075b8877473161c9145de159f7301317649493`; lockfile identical to TM13's.
+- rytm-emu: `gen.py TM14` passes as on TM13 (the turned line differs only by DENS's new steps); screens in
+  `out/scratch/tm10/t2/shots/TM14-*.png`; `soak.py 300 TM14` as TM13; only TRAP #0.
+- Kept per REBUILD. Not flashed.
