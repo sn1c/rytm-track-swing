@@ -647,3 +647,124 @@ All in rytm-emu and on host files; nothing flashed.
   unit; TESTING.md, the manifest, the verification record and the PR say so.
 - `78f8647b`: those records. `pr:ready` passed (after its practice task); `pr:body` passed. Checklist ticked with
   the owner's OK, PR marked ready. CI on the new head waits for a maintainer's approval (`action_required`).
+
+## 2026-12-23: SY ACID, a 303-style voice prototype (emulator only, nothing flashed)
+
+- Module `acid-voice` 0.0.1-local in `external/modwerk-acid` (worktree on `acid-303-local` at `0a7bb2d87`, TSM9's
+  Modwerk commit), uncommitted. Slot 42, voices BD SD RS BT LT MT. Band-limited saw and square, glide on slide
+  trigs, louder on accent trigs. A site at trig_fire `0x4009b082` (8 bytes, stock sha256 `cf8007a9…`) stores each
+  track's final flag word; on a slide trig on a slot-42 track it also sets the trig's length to 128 steps, so the
+  AMP (HLD 0 follows LEN) stays open into the next trig. Host tests (`tools/run_host_test.sh`, UBSan) pass.
+- Images in `out/scratch/acid/img`, TSM9's set plus the module, lock TSM9's (never to be flashed): AC01 (glide,
+  accent, `0bb514c5…`), AC02 (+ slide holds the gate, `f4d3e078…`), AC03/AC04 (+ the voice's own 303 filter,
+  AC04 with half the output gain, `3e54d191…`).
+- rytm-emu, analog filter path (AC02): notes exact (C2 +0 cents with the filter open); slides glide (tau about
+  20 ms) and hold the AMP through the next step, also across an empty step; no dropout or level step at the
+  slid-to trig (square wave, open filter, three cases); accent +3 dB at ACC 64. Stock accent does nothing for this
+  machine. The stock analog filter envelope restarts on every slid-to trig (a 303's does not).
+- Software filter (AC04): Open303's structure (four one-poles, 150 Hz high pass in the feedback, cubic soft clip),
+  envelope that a slide does not restart, accent sweep into the cutoff. Page TUN CUT RES ENV / DEC ACC WAV LEV;
+  slide time fixed. `mw_voice_meter`, one voice playing a 303 line: 2.4 % of the audio block without the filter
+  (AC02), 3.7 % with it (AC04), dearest block 3.8 %. Emulator instruction counts, not the unit's timing.
+- Tuned against Open303 (MIT, commit `313bf0d9`, built on the host in `out/scratch/acid/ref`), AC05
+  (`69ed00d6…`): its cutoff, env mod and decay mappings, its accent (15 ms lag into the cutoff, 200 ms decay, up
+  to +11 dB), its amp envelope (1.23 s, a slide does not restart it), its TB_303 ladder (fitted coefficients,
+  run at 96 kHz with the feedback gain refitted to 96 kHz), its 44 Hz, 150 Hz and 24 Hz high passes, and a 37 Hz
+  high pass for its 7.5 Hz notch. Held C2 at CUT 64 RES 100: harmonics within 0.4 dB up to 2.6 kHz. The 303 line
+  at six settings: steps within about 0.5 dB, brightness 4 to 53 cents darker (130 at the brightest setting:
+  the oscillator's top octave). Not modelled: Open303 drops the accent's boost when the gate closes (the tail
+  after an accented note is up to 9 dB louder here; the Rytm's AMP shapes it). `mw_voice_meter`: 7.2 % of the
+  block (AC04 3.7 %). Line plays at -9.6 dBFS peak, no clipping. Listening files in `out/scratch/acid`.
+- SY ACID A (slot 43, same module), AC07 (`cb256bbe…`): the voice without its filter, through the track's analog
+  filter. Stock restarts the filter envelope on a trig whose final flag word has bit 9 (TRIG page ENV;
+  `0x401210fa`, state array `0x42fb49b4`, a voice x 32); a pattern trig with ENV locked off (word `0x2000` set,
+  `0x0200` clear) does not. ac_trig.s clears bit 9 in the stored word on SY ACID A's trig after a slide trig.
+  rytm-emu, four slid C2s, closed resonant filter, ENV 127: the envelope runs on through the slides (centroid
+  138, 71, 45 Hz) where plain trigs restart it every step. Slot 43's SYNTH page shows only A 9, C 10, D 11 /
+  E 12, F 13 (LEV . TUN ACC / WAV SLD . .), so drive, accent decay and sub are fixed. Accent is level only (no
+  filter accent). `mw_voice_meter` 1.9 % of the block. SY ACID on slot 42 unchanged (AC07 against AC05: the
+  same samples, one block earlier). Stock's stored-pattern note: the note byte is the MIDI note + 12.
+- SY ACID A's accent into the analog filter, AC08 (`b5755569…`): its engine adds the accent's sweep (the accent
+  envelope, ADC 60, through Open303's 15 ms lag) x ACC, up to an octave, to the voice's FRQ word in the control
+  frame (`0x800063c0` + 58 + 2 x voice; (FRQ - 0x4000) x 2, a semitone a FRQ step, so 6144 an octave). Stock
+  rewrites the word each block and our sum reaches the frame: `DTEMU_FRAME_TRACE=58`, FRQ 40 (-12288), ACC 64,
+  ENV 0: the word rises 0.42 octave on accents and returns to -12288. Audio: accented notes' centroid 139 to
+  182 Hz from about 30 ms, plain ones unchanged; back-to-back accents start brighter (the sweep builds up).
+- Renamed, AC10 (`7d64e78e…`): slot 42 SY ACID 303 (label A303, the voice's own filter), slot 43 SY ACID VCF
+  (AVCF, the analog filter; "SY ACID A" above). The machine list fits 11 characters ("SY ACID ANALOG" showed as
+  "SY ACID ANA"); digits draw in its font (rytm-emu screenshot).
+- Square and slide checked against Open303, AC11 (`1f5cb4f3…`). The square had been an ideal 50 % one with no
+  even harmonics; Open303's square303 is -tanh(70 x saw + 4.37), mixed in at half level: a hard rise half a
+  period after the saw's fall and a tanh fall (-tanh(140 x phase)) at 31/32, high 47 % of the period, even
+  harmonics about -20 dB. Now the same (a rational tanh in fixed point within the fall, a polyBLEP step above
+  343 Hz). Held C2, filter open: WAV 127 and WAV 64 within 0.3 dB of Open303 up to the 12th harmonic (were up to
+  4 dB off). The fixed slide (SY ACID 303) and SY ACID VCF's SLD default go from 40 (63 % in about 15 ms) to 62,
+  the best fit to Open303's 60 ms glide (rms 0.48 semitone over the glide). rytm-emu, the 303 line on
+  SY ACID 303 against Open303 at the same knobs: notes within about 1 dB, brightness within about 5 % except
+  the note after the accented slide (+5 semitones at WAV 0; +7 on AC05); tails between notes follow the Rytm's
+  AMP, not Open303's gate. `mw_voice_meter`: 7.0 % (SY ACID 303), 1.9 % (SY ACID VCF).
+- SY ACID VCF moved from slot 43 to slot 38, AC12 (`57d48e01…`), for its page. A probe image (PRB1, a machine
+  in 34, 35 and 38 labelled by sound index) read the free slots' SYNTH pages: slot 34 A10 D11 / E14 G13 H9 (B, C
+  and F boxes from stock's page table), slot 35 A10 B13 C14 D11 / E15 F12 G16 H9 (E a switch), slot 38 A10 B12
+  C16 D11 / E13 F14 G15 H9. On 38 SY ACID VCF reads TUN . . . / SLD ACC WAV LEV, SY ACID 303's places without its
+  filter knobs, LEV a bar; indices 11, 12 and 16 have no knob. ac_trig.s's slot test follows. rytm-emu: the VCF
+  line gives the same per-step levels and pitches as on AC11. The machine list sorts by slot within SY, so SY
+  ACID VCF now sits between SY KEYS and SY RAVE. Decided with the owner: CUT and RES stay on SY ACID 303's SYNTH
+  page; no drive knob (the track's OVR and the FX track's distortion follow both machines; Open303 has none).
+
+## 2026-12-23: TM10, TSM9 with SY ACID (checked in rytm-emu, not flashed)
+
+- Named TM10: the set's name is the version the unit shows, exactly four characters, so not "TSM10".
+- `sets/TM10.json` (analog-rytm): TSM9's 15 packages plus `packages/acid-voice-0.0.1-local-os1.74.elemod`
+  (built from the uncommitted module in external/modwerk-acid, as AC12), `--lock-in TSM9.lock.json`.
+  `firmware/builds/TM10.syx`, sha256 `eee461a3c04a26e7bf3a33e05b3706fade95f033ea83d210552bf0cf84039b9d`, rebuilt
+  byte for byte from the set. Lockfile identical to TSM9's (SY ACID adds no mod storage). Flash headroom 1126608
+  (TSM9 1133184), RAM spare 3696360 (TSM9 3707304). Against stock only MAIN_OS differs; TM10's MAIN_OS is AC12's
+  byte for byte, so AC11/AC12's SY ACID results stand for it.
+- rytm-emu cold boots (`out/scratch/tm10/check.py`, `t1`): SY ACID 303 and SY ACID VCF in the SY list, their SYNTH
+  pages, a pad hit on each (BD 0.124, SD 0.225 peak); BD ANALOG, SY RAVE, SY KEYS, SY MONO, HH ALLOY and both SY
+  ACIDs hit together all sound. Alone, BD ANALOG, SY RAVE, SY KEYS and HH ALLOY are TSM9's sample for sample. SY
+  MONO's hit landed 224 samples earlier on TM10 and differed 42 dB down; TSM9 against itself with the hit 224
+  samples later differs the same, and with TM10's press moved to land in the same block it is identical (its
+  free-running state follows the block count). A sequenced line with accents and slides (ac_trig.s runs on every
+  trig) on BD ANALOG and on stock BD HARD: TSM9 and TM10 identical over 31.8 s. Only TRAP #0 exceptions.
+- The emulator does not judge CPU timing: SY ACID 303 7.0 % of the block a voice, SY ACID VCF 1.9 % (instruction
+  counts). Fallback TSM9. Recovery from a unit that does not boot needs a DIN MIDI interface, not yet owned.
+
+## 2026-12-23: TM11, SY ACID 0.0.2-local, TM10's accent bug fixed (checked in rytm-emu, not flashed)
+
+- TM10's bug: about every 8 bars stock's trig_fire for the next step runs before the current step's hit in the same
+  tick, so SY ACID 0.0.1's hit took the next trig's flags and the next hit none: an accent or slide missed or
+  moved. 15 such bars in a 5-minute line on TM10. Don't flash TM10.
+- Fix (`machine.c`): the hit takes its flags from stock's word for the track's playing trig, `0x8000e53c + 4 *
+  track`, written as the trig plays: the final flag word with bit 16 set for the sequencer's trigs, without it for a
+  pad hit or a MIDI note (which play with none). `ac_trig.s` is unchanged; its word only serves the next trig's
+  slide length. AC13 (the fix at 0.0.1, `e8db6a4e…`), AC14 (0.0.2-local, `dab1d706…`). Source committed as
+  `d049abbad` on `acid-303-local` in `external/modwerk-acid` (local branch, not pushed).
+- `sets/TM11.json` (analog-rytm): TM10's set with `packages/acid-voice-0.0.2-local-os1.74.elemod` (AC14's
+  package), `--lock-in TSM9.lock.json`. `firmware/builds/TM11.syx`, sha256
+  `eaa482949e3e6ec8c258e86404631da0a33f1471695dd1945a26a736a5abd9d6`; lockfile identical to TSM9's; MAIN_OS
+  differs from AC14's only in four version-string ranges at `0x4000041f..0x4000048e`.
+- rytm-emu on TM11 (`out/scratch/tm10`: `soak.py`, `plugins.py`, `card.py`; output in `t2`):
+  - 5 minutes, SY ACID 303 and SY ACID VCF lines with BD ANALOG, SY RAVE, SY KEYS, SY MONO and HH ALLOY: no bar
+    more than 1.5 dB off (TM10: 15); BD TSM9's sample for sample; only TRAP #0. `mw_voice_meter`: sum of means
+    19.7 %, of maxima 23.0 % (SY ACID 303 7.0 / 7.4 %, SY ACID VCF 1.9 / 2.3 %). Other tracks differ from TSM9
+    only through the random state that every machine pick moves (TSM9 with the same picks does the same).
+  - Plugins: Euclid Accents' OR* accents reach SY ACID (-24.2 against -30.7 dB). Euclid Accents 1.2.0 accents
+    every trig once PL1 >= 1 and drops slides in accent mode, the same on TSM9: someone else's module, to
+    report. Track Swing 70 is pattern swing 70 sample for sample. 1:2 alternates, FILL plays and skips as set,
+    STOP after a slide trig leaves no stuck note. Dice Lock holds CUT after release; on an empty VCF knob it
+    changes nothing.
+  - P-locks recorded on the grid: CUT on step 5 +16 % brightness, WAV on step 9 -17 %, SLD on step 4 a slower
+    glide, every other step within 1 %; a lock on SY ACID VCF's empty B knob changes nothing. LT's LFO onto
+    A303:Cutoff (the destination list names SY ACID 303's parameters "A303:"): a 3.18 Hz cycle, 6 a bar, as SPD
+    48 x MUL 16 gives.
+  - Card: TM11 on a fresh card, both SY ACIDs, knobs turned, trigs, SAVE KIT, power off (the firmware's own
+    power-fail save), cold boot: the same knobs; LT's hit and line sample for sample, MT's within its
+    time-dependent brightness (447 to 673 Hz from one snapshot by the hit's time alone). A state saved on TSM9
+    (BD 36, SD 39, a knob, trigs) cold-booted on TM11: TSM9's sample for sample. TSM9 on TM11's card: LT and MT
+    greyed and silent, no fault; after TSM9's own power-off TM11 boots both SY ACIDs back, LT sample for sample.
+  - Emulator: `dtcard format` keeps the raw working-state slots (delete the image for an empty card); a cold
+    boot's USB audio starts at no fixed clock (anchor on the first sound).
+- Kept per REBUILD (image, lockfile, link log, `expect.sha256`, SHA256SUMS); TM10's and TM11's sets, lockfiles and
+  packages committed in analog-rytm. Not flashed.
