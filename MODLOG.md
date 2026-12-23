@@ -768,3 +768,29 @@ All in rytm-emu and on host files; nothing flashed.
     boot's USB audio starts at no fixed clock (anchor on the first sound).
 - Kept per REBUILD (image, lockfile, link log, `expect.sha256`, SHA256SUMS); TM10's and TM11's sets, lockfiles and
   packages committed in analog-rytm. Not flashed.
+
+## 2026-12-23: TM12, TM11 without SY ACID VCF and without Dice Lock (checked in rytm-emu, not flashed)
+
+- The owner's call: SY ACID VCF sounded bad and made no sense next to SY ACID 303; Dice Lock not wanted. On a
+  unit (rytm-emu) the default kit's AMP is HLD note / DEC infinite on every track, so a held CHRO key changes
+  nothing until AMP DEC is turned down; then SY ACID 303 plays while held and stops on release, fading as Open303
+  does (about 8 dB a second) while held.
+- SY ACID 0.0.3-local (`f366b7bdf` on `acid-303-local`, local only): slot 42 alone; `ac_trig.s` sets the slide
+  trig's length on slot 42 only; the accent sweep into the analog filter's FRQ word (`ac_frq_offset`) and its host
+  test go. Host tests pass. AC15 (TSM9's set + 0.0.3, Dice Lock still in), package `c799c445…` before the commit.
+- Dice Lock 0.1.0-experimental out of the set. It has no field in the lockfile (the five: core's voice type, LFO
+  RND, Track Swing, Euclid Accents, Light Taps); values it rolled are plain p-locks and stay in patterns.
+- `sets/TM12.json` (analog-rytm): 15 packages, `--lock-in TSM9.lock.json`. `firmware/builds/TM12.syx`, sha256
+  `5d54dbdb1e93e39d42187c0d5690743c27694c8e638967c381d20f547d447f7e`; lockfile identical to TSM9's.
+- rytm-emu (`out/scratch/tm10`, snapshots with SY ACID 303 on LT and MT, `TM11b` the same on TM11):
+  - 30 s, every track playing: SY ACID 303 on LT, BD ANALOG and SY RAVE identical to TM11; SY KEYS, SY MONO,
+    HH ALLOY and MT differ 37 dB or more down. AC15 between them splits it: removing either module alone gives
+    such differences on those tracks, which follow free-running state (MT's modulation, SY MONO's block count,
+    SY KEYS' timing) that any image change shifts, as seen on TSM9 and TM10.
+  - 5 minutes against TSM9 (`soak.py 300 TM12`): no bar more than 1.5 dB off on either SY ACID 303 line; BD
+    TSM9's sample for sample; only TRAP #0; SY ACID 303 at most 7.3 % of a block.
+  - Machine list: SY KEYS, SY RAVE, SY MONO, SY ACID 303, no SY ACID VCF. Dice Lock's gesture (hold B's push, turn
+    LEVEL) only sets the track level, as stock: every voice channel identical to no gesture.
+  - Cold boot on TM11's saved card (SY ACID 303 on LT, SY ACID VCF on MT): LT's hit and line sample for sample;
+    MT greyed and silent, no fault. A track saved with SY ACID VCF needs another machine on TM12.
+- Kept per REBUILD; TM12's set, lockfile and the 0.0.3 package committed in analog-rytm. Not flashed.
