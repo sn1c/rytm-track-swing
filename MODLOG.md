@@ -833,3 +833,19 @@ All in rytm-emu and on host files; nothing flashed.
 - rytm-emu: `gen.py TM14` passes as on TM13 (the turned line differs only by DENS's new steps); screens in
   `out/scratch/tm10/t2/shots/TM14-*.png`; `soak.py 300 TM14` as TM13; only TRAP #0.
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-23: TM15, TM14 with SY ACID 0.0.6-local (checked in rytm-emu, not flashed)
+
+- From the owner: ACID GEN behind SRC's second press took that press from stock (SRC twice opens the machine list),
+  and a line cleared stock's swing trigs (every even step) on the steps it left empty. The owner chose AMP pressed
+  twice for ACID GEN and to leave the pattern's swing alone.
+- SY ACID 0.0.6-local (`e3fec8fb8`, `16013e74d`, `9bf633a08` on `acid-303-local`, local only): ACID GEN is a page
+  in AMP's core page list (`core_view_pages`, page 18, shown on SY ACID 303 tracks only); SRC is untouched. A line
+  writes only the trig, accent and slide bits of each step. Slides unchanged (note glide, about 48 ms; the owner's
+  slow slides came from TUN locks in their own patterns).
+- `sets/TM15.json` (analog-rytm): TM14 with acid-voice 0.0.6-local (package `6355da0a…`). `firmware/builds/TM15.syx`,
+  sha256 `8ddeea8afb077878e0b82f2f13a90991230f8dc73077b767abfe7cc114bdcf0f`; lockfile identical to TM14's.
+- rytm-emu: `gen.py TM15`: AMP twice on LT opens ACID GEN, AMP again returns to AMPLITUDE, BD never shows it, SRC
+  twice on LT stays on SYNTH; lines, NO, YES, play and power-off as on TM14, swing on every even step throughout.
+  Screens in `out/scratch/tm10/t2/shots/TM15-*.png`; `soak.py 300 TM15` identical to TM14; only TRAP #0.
+- Kept per REBUILD. Not flashed.
