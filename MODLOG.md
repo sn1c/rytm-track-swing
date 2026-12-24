@@ -913,3 +913,26 @@ All in rytm-emu and on host files; nothing flashed.
   there; `gen.py`, `gsld.py`, `groot.py` as TM18; `soak.py 300 TM19` meters identical to TM18, TRAP #0 only
   (67127 against 67125).
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-24: TSMA, TSM9 with Project Name Fix (checked in rytm-emu, not flashed)
+
+- From the owner: a loaded project shorter than NEW PROJECT saves as 303 ACIDECT. Stock OS 1.74 (`cb0f99d6…`),
+  reproduced in rytm-emu (`out/scratch/project-name/repro.sh`: save PRESETS, CREATE NEW, load it; SAVE PROJECT AS
+  offers PRESETSJECT). The project load (0x4000cd2e) copies the loaded name with set_name (0x4002b794) at
+  0x4000cda2 without clearing the 16-byte field; set_name strncpy()s only the name's length. Its five other
+  callers clear the field first (0x40097c40). 0x4000cda2 runs at power-on and at LOAD PROJECT, not on save or
+  CREATE NEW. No stock branch lands inside the 6-byte site.
+- Module `project-name-fix` 0.1.0-local (`945ad5d44`, branch `project-name-fix` in `external/modwerk-pnf`, from
+  Modwerk `ec729211f`; local, not pushed): a jsr site at 0x4000cda2 (stock sha256 `8ced7638…`) to a function that
+  clears the field's n bytes, calls set_name, and puts them back if it returns 0 (stock leaves the field then).
+  No storage, no events. Package `080b442c…`.
+- Modwerk's module guide: a change that only fixes stock belongs in the machine's base draft, not a module. So
+  upstream it goes to `base/analog-rytm-mkii-next` (no draft open; #3176 merged 22 Dec), after the unit check.
+- `sets/TSMA.json` (analog-rytm; "TSM10" is five characters): TSM9's 15 packages plus this one, `--lock-in
+  TSM9.lock.json`. `firmware/builds/TSMA.syx`, sha256 `653b8bff6f3b8b762c5845d69cdf660ab32a213feb6eaab57ed754de61fc4004`;
+  lockfile identical to TSM9's.
+- rytm-emu: repro.sh on TSMA offers PRESETS. Same run with `--power-off 17000M` after the load, then a cold boot
+  on that card: TSMA offers PRESETS, stock PRESETSJECT (its power-fail save keeps the wrong name).
+  `out/scratch/tsma/check.py`: BD ANALOG, SY RAVE, SY KEYS, SY MONO and HH ALLOY alone and all five together
+  identical to TSM9 sample for sample; TRAP #0 only, the same counts.
+- Kept per REBUILD. Not flashed.
