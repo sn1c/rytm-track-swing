@@ -896,3 +896,20 @@ All in rytm-emu and on host files; nothing flashed.
   within 0.15 semitone; screens in `out/scratch/tm10/t2/shots/TM18-*.png`; `soak.py 300 TM18` identical to TM17;
   only TRAP #0.
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-24: TM19, TM18 with SY ACID 0.0.10-local (checked in rytm-emu, not flashed)
+
+- From the owner: on ACID GEN, selecting another track left the AMP page empty. Reproduced on TM18
+  (`out/scratch/tm10/gtrk.py`): with BD selected the AMP view stayed on ACID GEN's page (18), hidden for BD, and
+  stock drew only empty knob boxes; core's page key skips a hidden page, but a track change leaves the view as it is.
+- SY ACID 0.0.10-local (`c2c9e2ae8` on `acid-303-local`, local only): each tick, with the AMP view in sight on ACID
+  GEN and a track that isn't SY ACID 303 selected, the view goes back to its first page (stock's AMPLITUDE) and
+  redraws (0x40078580, as sample-layer's TRANSIENT page does).
+- Noted: the newer base's SEND page (sendbus.c in the SDK) also uses page id 18; the base in these sets (93c5cf27)
+  doesn't contribute it, so nothing clashes here. ACID GEN needs another id before it meets that base.
+- `sets/TM19.json` (analog-rytm): TM18 with acid-voice 0.0.10-local (package `df12d243…`). `firmware/builds/TM19.syx`,
+  sha256 `19686cf82621d0ff8fc629055c25001b68b23a41ebc0b95bdb3ea8311391dbac`; lockfile identical to TSM9's.
+- rytm-emu: `gtrk.py TM19`: BD selected on ACID GEN shows BD's AMPLITUDE, LT again AMPLITUDE, AMP twice on BD stays
+  there; `gen.py`, `gsld.py`, `groot.py` as TM18; `soak.py 300 TM19` meters identical to TM18, TRAP #0 only
+  (67127 against 67125).
+- Kept per REBUILD. Not flashed.
