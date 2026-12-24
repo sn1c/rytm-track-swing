@@ -881,3 +881,18 @@ All in rytm-emu and on host files; nothing flashed.
   (OCT 50 %) sound each note within 0.15 semitone; screens in `out/scratch/tm10/t2/shots/TM17-*.png`;
   `soak.py 300 TM17` identical to TM16; only TRAP #0.
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-24: TM18, TM17 with SY ACID 0.0.9-local (checked in rytm-emu, not flashed)
+
+- From the owner: SLD 100 % made the line go silent. Reproduced on TM17 (`out/scratch/tm10/gsld.py`): with DENS
+  100 % every step slid into the next, round the loop too, so the voice's envelopes (Open303's: a slid-into note keeps
+  them) never restarted; LT's peak a bar 0.245, 0.014, 0.003, then 0. DENS 70 % was fine (rests break the chains).
+- SY ACID 0.0.9-local (`377140d82` on `acid-303-local`, local only): at most three slides in a row, counted round
+  the phrase's loop (the owner's pick over two, or retriggering the voice). Host, 1000 seeds, LEN 1-64: longest run 3;
+  SLD 100 % still slides 60-75 % of trigs. The voice and hand-placed slides are unchanged.
+- `sets/TM18.json` (analog-rytm): TM17 with acid-voice 0.0.9-local (package `e1c95e85…`). `firmware/builds/TM18.syx`,
+  sha256 `e413593056ec6e57278ac10f4be98188ce0a0510ad8ba6407b7a4df22d850662`; lockfile identical to TSM9's.
+- rytm-emu: `gen.py TM18` as TM17; `gsld.py TM18 100`: LT's peak 0.24-0.28 every bar for 33 bars; `groot.py TM18`
+  within 0.15 semitone; screens in `out/scratch/tm10/t2/shots/TM18-*.png`; `soak.py 300 TM18` identical to TM17;
+  only TRAP #0.
+- Kept per REBUILD. Not flashed.
