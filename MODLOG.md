@@ -868,3 +868,16 @@ All in rytm-emu and on host files; nothing flashed.
   each note within 0.15 semitone; screens in `out/scratch/tm10/t2/shots/TM16-*.png`; `soak.py 300 TM16` identical
   to TM15; only TRAP #0.
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-24: TM17, TM16 with SY ACID 0.0.8-local (checked in rytm-emu, not flashed)
+
+- From the owner: OCT bigger, jumping down as well as up (one octave each way, chosen over two-octave jumps).
+- SY ACID 0.0.8-local (`9384d08d1` on `acid-303-local`, local only): OCT is still the share of notes that leave the
+  root's octave, now half down, half up; a jump past C1 or B5 goes the other way. The line is drawn from an octave
+  under the root, three octaves up. Host, 1000 seeds, ROOT C2, OCT 20 %: 19 % of notes jump, 9 % down, notes 36-70.
+- `sets/TM17.json` (analog-rytm): TM16 with acid-voice 0.0.8-local (package `5036a48c…`). `firmware/builds/TM17.syx`,
+  sha256 `ce368cdf4fedd647c3b54a9c1a8846ff36827205cb51877418d147637dcfab3d`; lockfile identical to TM16's.
+- rytm-emu: `gen.py TM17` passes (drops show, e.g. step 1 to C1 in the turned line); played lines at C2, C1 and B4
+  (OCT 50 %) sound each note within 0.15 semitone; screens in `out/scratch/tm10/t2/shots/TM17-*.png`;
+  `soak.py 300 TM17` identical to TM16; only TRAP #0.
+- Kept per REBUILD. Not flashed.
