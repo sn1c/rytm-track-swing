@@ -936,3 +936,20 @@ All in rytm-emu and on host files; nothing flashed.
   `out/scratch/tsma/check.py`: BD ANALOG, SY RAVE, SY KEYS, SY MONO and HH ALLOY alone and all five together
   identical to TSM9 sample for sample; TRAP #0 only, the same counts.
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-24: TM20, TM19 with SY ACID 0.0.11-local (checked in rytm-emu, not flashed)
+
+- From the owner (on TM19, flashed): generated lines sound worse than hand-made ones. Compared with David Whiting's
+  Endless Acid Banger (github.com/vitling/acid-banger, `src/pattern.ts`): it keeps to small note sets and weights
+  steps by their place in the bar; ACID GEN used every scale note and the same chance on every step.
+- SY ACID 0.0.11-local (`420263844` on `acid-303-local`, local only): SEED picks one to four scale notes besides the
+  root (3rd, 5th and 7th favoured), the root 40 % of the notes; DENS fills beats first, then every third step, the
+  other even steps, the odd ones last (100 % every step). Defaults DENS 50 %, SLD 15 %. Host statistics in TESTING.md
+  (`out/scratch/acid/genlines.c`). The owner listened to an AC36 line (`t2/listen/acid-gen-0.0.11-play.wav`) and OKed it.
+- Homebrew's node 26.9.0 stopped starting (llhttp 9.4 gone after an llhttp 9.5 update); `brew upgrade node` to
+  26.15.1 with the owner's OK.
+- `sets/TM20.json` (analog-rytm): TM19 with acid-voice 0.0.11-local (package `a566e01d…`). `firmware/builds/TM20.syx`,
+  sha256 `9b052dee6fa20739f0e6a89fdbc021ea9fbbd194d11f64149aed358235a352f2`; lockfile identical to TSM9's.
+- rytm-emu: `gtrk.py`, `gen.py`, `gsld.py` (100 %: LT's peak 0.23-0.27 every bar), `groot.py` (within 0.17 semitone)
+  as TM19; screens in `out/scratch/tm10/t2/shots/TM20-*.png`; `soak.py 300 TM20` TRAP #0 only (67119 against 67127).
+- Kept per REBUILD. Not flashed.
