@@ -849,3 +849,22 @@ All in rytm-emu and on host files; nothing flashed.
   twice on LT stays on SYNTH; lines, NO, YES, play and power-off as on TM14, swing on every even step throughout.
   Screens in `out/scratch/tm10/t2/shots/TM15-*.png`; `soak.py 300 TM15` identical to TM14; only TRAP #0.
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-24: TM16, TM15 with SY ACID 0.0.7-local (checked in rytm-emu, not flashed)
+
+- From the owner: generated lines sounded boring next to hand-made ones (TUN locks). The line sat in one octave
+  above a fixed C2 and picked its notes evenly. The owner turned down a RANGE knob and two-way OCT jumps, and chose
+  ROOT with its octave (asked for C0 to B4) plus strong notes favoured and accents on octave jumps.
+- Measured in rytm-emu (TM15, SY ACID on LT): stock plays note bytes 36 (C1, 32.7 Hz) to 95 (B5) at their pitch;
+  every note below 36 sounds at one wrong pitch and every note above 95 at B5. So ROOT is C1 to B4, not C0.
+  TUN is no transpose: 3/16 semitone a step, in key only every 16 steps, +11.8 semitones at most.
+- SY ACID 0.0.7-local (`178a65492` on `acid-303-local`, local only): ROOT a semitone a detent, C1 to B4, shown as
+  e.g. F#2 (default C2, as before); a note above B5 drops an octave. Past the root's 30 %, the scale's 3rd, 5th and
+  7th come three times as often; an accented note takes the octave up twice as often as OCT, a plain one less, so
+  OCT stays the share (host, 1000 seeds, OCT 20 %: 19 % of notes, 40 % accented, 12 % plain).
+- `sets/TM16.json` (analog-rytm): TM15 with acid-voice 0.0.7-local (package `105e38e1…`). `firmware/builds/TM16.syx`,
+  sha256 `0dcbaa62d9f6ea6333c7b1b8c7162fdad6b65dcb2cf11fd4379c0098a5b9de51`; lockfile identical to TM15's.
+- rytm-emu: `gen.py TM16` as TM15 plus ROOT at C1 and B4 (notes 38-58 and 85-93); played lines at C1 and B4 sound
+  each note within 0.15 semitone; screens in `out/scratch/tm10/t2/shots/TM16-*.png`; `soak.py 300 TM16` identical
+  to TM15; only TRAP #0.
+- Kept per REBUILD. Not flashed.
