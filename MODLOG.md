@@ -1015,3 +1015,35 @@ All in rytm-emu and on host files; nothing flashed.
   clicks with BD ANALOG on several tracks may be CPU overrun on the unit, which the emulator doesn't time; waiting
   for the owner's checks on the unit.
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-25: TM23, TM22 with LFO 2 0.0.2-local (checked in rytm-emu, not flashed)
+
+- TM21's open LFO 2 items: kit reload, LOAD KIT, sound load and sound locks were checked on TM21 in rytm-emu and
+  pass (TM21's note above missed them). Found there: [LFO]+NO on LFO 2's page reloaded LFO 1 and left LFO 2.
+- Cause: stock's page reload copies the page's ids (64..71, LFO 1's, which LFO 2's page shows) from the saved kit
+  into LFO 1 (0x400af32c).
+- LFO 2 0.0.2-local (`f494c2026` on `lfo-2-local`, from `c1c91532c`), package `0b9e303d…`:
+  - a jsr at 0x400af3cc (8 bytes, stock sha256 `a301886d…`), after the saved kit's lookup: with LFO 2's page on
+    screen and only ids 64..71, LFO 2's row comes back from the saved kit's fields and stock copies nothing;
+  - found testing the FX destinations: DST's list didn't move on LFO 2's page. The page's turn stopped in LFO 2's
+    delta; and on the FX track stock reads the value through the kit parameter set's read (0x400a8efc, vtable
+    0x401dcea0 +40), not param_set_read, so the list opened on, stepped from and drew LFO 1's destination. Now a DST
+    turn with the list open passes to stock, and a jmp at 0x400a8efc (8 bytes, the same stock bytes as 0x400a8e66)
+    answers LFO 2's destination there as on voice tracks.
+- `sets/TM23.json` (analog-rytm): TM22's packages with lfo-2 0.0.2-local; lockfile identical to TM22's.
+  `firmware/builds/TM23.syx`, sha256 `920c18c4c1349a8f0029dce29e3473d2d89a99c157bb0198a94eef3bdef6a0af`.
+- rytm-emu (`out/scratch/prf`):
+  - `lforeload.py BD|FX`: saved, changed, [LFO]+NO on LFO 2's page, then on LFO 1's. TM23 brings LFO 2 back at the
+    first and keeps LFO 1; TM22 leaves LFO 2 changed and reloads LFO 1.
+  - `fxcommit.py`: the list scrolls on LFO 2's page, YES sets LFO 2 (FX TIM, BD LEV), NO keeps none, LFO 1 stays
+    none. Scrolling moves by stock's accumulated turn, unevenly in the emulator, the same on LFO 1's page.
+  - `fxdest.py TM23 1|2`: LFO 2 and LFO 1 with the same settings stepped through all 26 FX destinations (DEL 9..17,
+    REV 19..25, DIST 27..28, COMP 30..37; LFO 1's DST is kit byte 0x41256035) with three BD hits into DEL and REV.
+    LFO 2 moves the main out the same as LFO 1 on every item: clearly on DEL TIM and HPF, REV PRE and HPF, DIST
+    AMT, COMP THR, ATK, REL, SEQ, MUP and VOL; the rest near the floor (none against none 0.15% to 0.22% RMS) for
+    both with this signal.
+  - `srcno3.py TM22 TM23`: BD, SD, BT, CH and LT pad hits identical; RS and MT within 3.4e-4 and 1.2e-4 once
+    aligned, every hit one 32-sample block earlier on TM23 (TM21 against TM22: all identical). `srcno.py TM23`:
+    [SRC]+NO on BD ANALOG as on TM22.
+- Not tested: hardware; the module machines' own destinations.
+- Kept per REBUILD. Not flashed.
