@@ -953,3 +953,36 @@ All in rytm-emu and on host files; nothing flashed.
 - rytm-emu: `gtrk.py`, `gen.py`, `gsld.py` (100 %: LT's peak 0.23-0.27 every bar), `groot.py` (within 0.17 semitone)
   as TM19; screens in `out/scratch/tm10/t2/shots/TM20-*.png`; `soak.py 300 TM20` TRAP #0 only (67119 against 67127).
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-25: TM21, TM20 with LFO 2 instead of LFO RND, and Project Name Fix (checked in rytm-emu, not flashed)
+
+- The owner's ask: LFO 2 on every track and the FX track, LFO RND out; then SY ACID (TM20's line) in the same image.
+- LFO 2 0.0.1-local (mine; `c1c91532c` on local branch `lfo-2-local` in `external/modwerk-lfo2`): stock's LFO block
+  run a second time from LFO 2's settings; the LFO key steps LFO 1 (page 3, retitled) and LFO 2 (page 12) on voice
+  and FX tracks. Settings in two sound fields (53 bits) and, for the FX track, two kit fields. Sites: the LFO block
+  call (0x4012101a, as LFO RND), the destination list's read and write (0x400a8e66, 0x400a906c, as LFO RND), the
+  lock edit (0x400385f8) and the knob's lock value (0x40039608). LFO 2 takes no p-locks: a turn on its page with a
+  trig held changes nothing, so it uses none of the pattern's 72 lock slots. Tests in the module's TESTING.md
+  (LF01 to LF06): bit-exact with stock's LFO, pages and titles, the same steps as LFO 1, the destination list, BD LEV
+  modulated (peaks 3570..7973 against 5891 flat), no locks from LFO 2's page, power cycle keeps voice and FX settings.
+  Bugs found and fixed on the way: the list opened on "none"; a held-trig turn on LFO 2's page made an LFO 1 lock;
+  LFO 1's locks drew on LFO 2's page; the FX track's LFO page is ParameterPageView (0x401cc370), not FxPageView, so
+  LFO 2's page edited FX LFO 1.
+- `sets/TM21.json` (analog-rytm): TM20's packages, lfo-rnd out, lfo-2 0.0.1-local (package `eb91d055…`) and
+  project-name-fix 0.1.0-local (as TSMA) in; `--lock-in TSM9.lock.json`. `firmware/builds/TM21.syx`, sha256
+  `66ba682d8eb502d0dd9b4be2d30f367ac08a969b7fcf0a762682f04bb47a5cd4`.
+- Lockfile: the sound scope repacked (generation 2, layout `0x7b42acdf`): 53 bits do not fit after LFO RND's, whose
+  bits the linker does not reuse. Track Swing, Euclid Accents and Light Taps keep their places. Sounds saved before
+  load their module data at defaults once: BD ANALOG's type, SY MONO's range and SY RAVE's octave go back to their
+  first; LFO RND's settings are gone with it.
+- rytm-emu (`out/scratch/tm10`): `mk_snap.py TM21`: every custom machine's pad hit sounds; BD, BT and CH identical to
+  TM20, SD and LT one LSB on other channels, RS (SY KEYS) and MT (SY ACID) within 6e-4. SY ACID 303 track: LFO 1 /
+  LFO 2 pages, the list shows A303's destinations, LFO 2 on A303 Level moves the hits' peaks (0.046..0.135 against a
+  repeating 0.035..0.085); ACID GEN still opens on AMP pressed twice. `soak.py 300 TM21`: TRAP #0 only (67098 against
+  67193), BD identical to TSM9, both SY ACID lines within 0.56 dB of their median every bar, meters as TM20. BT
+  (SY MONO) differs more than on TM12 (0.739 against 0.076): nine notes in five minutes start 1 to 3 blocks apart,
+  bar levels within 0.024 dB; SY MONO's free-running state, as MODLOG notes for image changes.
+  `/tmp/tm21-emu/card21.py`: TSM9 saves BD ANALOG on 909 and powers off; TSM9 cold boots it identical, TM21 brings BD
+  back on 808 (peak 0.350, TM21's 808 hit 0.349), SD identical on the hits.
+- Not tested: kit and sound loads switching LFO 2 with the sound (ev_sound_applied), every FX destination, hardware.
+- Kept per REBUILD. Not flashed.
