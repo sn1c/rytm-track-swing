@@ -986,3 +986,32 @@ All in rytm-emu and on host files; nothing flashed.
   back on 808 (peak 0.350, TM21's 808 hit 0.349), SD identical on the hits.
 - Not tested: kit and sound loads switching LFO 2 with the sound (ev_sound_applied), every FX destination, hardware.
 - Kept per REBUILD. Not flashed.
+
+## 2026-12-25: TM22, TM21 with Page Reload Fix (checked in rytm-emu, not flashed)
+
+- The owner's report: [SRC]+NO on BD ANALOG doesn't reset it. Asked what it should do: go back to the last saved
+  kit or sound, 808/909 included. Reload only restores the saved state (the manual, for kit, sound and page
+  reloads); factory values come from CLEAR TRACK SOUND. On TM21 the knobs came back and the type did not.
+- Cause: stock's page reload (0x400380ce to 0x400b0686 to 0x400af32c) copies the page's words from the saved kit,
+  or the machine's defaults when the saved sound has another machine, then applies the sound through 0x4011f5c4.
+  The base's type is its own sound field (`mw_voice_type`), which the copy doesn't reach, and the base follows
+  applies at 0x4011f60a only, so `ev_sound_applied` didn't run either.
+- Page Reload Fix 0.1.0-local (mine; `68f3397c4` on local branch `page-reload-fix` in `external/modwerk-prf`, from
+  `e997c5e00`): a jsr at 0x400af45c (8 bytes, stock sha256 `f72bf231…`). On the SYNTH page (machine argument not -1),
+  drum tracks only, it sets the live sound's type from the saved sound when the machines match, else 0, then calls
+  the base's `mw_voice_applied` (the track's type and every `ev_sound_applied` subscriber). A separate module rather
+  than a base change: the base exports what it needs, and the base isn't mine. Package `8937e332…`.
+- `sets/TM22.json` (analog-rytm): TM21's packages plus page-reload-fix; `--lock-in TSM9.lock.json`, lockfile
+  identical to TM21's. `firmware/builds/TM22.syx`, sha256
+  `29dd2084074735da6db9920b010faee777095108c35dead9404eb1a986c699fd`.
+- rytm-emu (`out/scratch/prf/srcno.py`, `srcno2.py`, `srcno3.py`; `mk_snap.py TM22` for the cold boot): kit saved on
+  808, B tapped to 909 and TUN turned, [SRC]+NO: TM22's hit sample for sample as the saved one (TON label, TUN back),
+  TM21 stays 909. [FLTR]+NO keeps 909. BD HARD saved, BD ANALOG chosen and tapped to 909, [SRC]+NO: 808 as a fresh
+  BD ANALOG (TM21: 909). LFO 2's unsaved settings on BD unchanged by [SRC]+NO. Every custom machine's pad hit
+  identical to TM21. Details in the module's TESTING.md (PR01 to PR05).
+- Not tested: hardware; another digital voice machine's type.
+- The other report, clicks on BD ANALOG after a project reload: not reproduced in rytm-emu. Found only a one-time
+  cut of a ringing tail at the load (stock pauses the voice engines about 150 ms after the confirming YES). Per-hit
+  clicks with BD ANALOG on several tracks may be CPU overrun on the unit, which the emulator doesn't time; waiting
+  for the owner's checks on the unit.
+- Kept per REBUILD. Not flashed.
